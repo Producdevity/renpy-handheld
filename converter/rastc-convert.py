@@ -153,6 +153,9 @@ class Encoder(object):
 
     def __init__(self, program, threads, jobs):
         self.jobs = jobs
+        self.process = None
+        if not jobs:
+            return
         self.process = subprocess.Popen([ program, str(threads) ], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         self.feeder = threading.Thread(target=self._feed, daemon=True)
         self.feeder.start()
@@ -166,6 +169,8 @@ class Encoder(object):
             pass
 
     def __iter__(self):
+        if self.process is None:
+            return
         out = self.process.stdout
 
         for _ in self.jobs:
@@ -181,8 +186,9 @@ class Encoder(object):
         self.process.wait()
 
     def stop(self):
-        self.process.kill()
-        self.process.wait()
+        if self.process is not None:
+            self.process.kill()
+            self.process.wait()
 
 
 def fingerprint(args, profile, entries):
@@ -202,20 +208,22 @@ def main():
     ap.add_argument("sources", nargs="+", help=".rpa files and game directories")
     ap.add_argument("--output", required=True, help="directory for the new archives")
     ap.add_argument("--profile", help="JSON profile")
+    ap.add_argument("--repack", action="store_true", help="convert nothing, for example to split an archive for a FAT32 card")
     ap.add_argument("--name", default="astc", help="archive name prefix (default: astc)")
     ap.add_argument("--archive-size", type=int, default=2000, metavar="MB", help="largest archive (default: 2000, FAT32 allows 4095)")
     ap.add_argument("--images-only", action="store_true", help="pack only the images that were converted")
     ap.add_argument("--threads", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--encoder", default=os.environ.get("RASTC_ENCODE", os.path.join(HERE, "rastc-encode")))
-    ap.add_argument("--ffmpeg", default=os.environ.get("FFMPEG", "ffmpeg"), help="used for movies (default: ffmpeg)")
+    bundled = os.path.join(HERE, "ffmpeg")
+    ap.add_argument("--ffmpeg", default=bundled if os.path.exists(bundled) else "ffmpeg", help="used for movies")
     ap.add_argument("--progress", choices=("text", "lines", "none"), default="text", help="'lines' prints 'done total' pairs for another program")
     args = ap.parse_args()
 
     if not 1 <= args.archive_size <= 4095:
         ap.error("--archive-size must be between 1 and 4095.")
 
-    data = { }
-    if args.profile:
+    data = { "defaults" : { "action" : "keep" } } if args.repack else { }
+    if args.profile and not args.repack:
         with open(args.profile) as f:
             data = json.load(f)
     profile = Profile(data)

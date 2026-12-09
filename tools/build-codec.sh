@@ -7,17 +7,10 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 PLATFORM=${1:-aarch64}
 . "$ROOT/versions/codec.env"
 . "$ROOT/versions/8.1.3.env"
+. "$ROOT/tools/fetch.sh"
 DEPS="$ROOT/build/deps"
 mkdir -p "$DEPS" "$ROOT/build/codec"
 
-fetch() {
-    dest=$1 url=$2 commit=$3
-    [ -d "$dest/.git" ] || git init -q "$dest"
-    if [ "$(git -C "$dest" rev-parse -q --verify HEAD || true)" != "$commit" ]; then
-        git -C "$dest" fetch -q --depth 1 "$url" "$commit"
-        git -C "$dest" -c advice.detachedHead=false checkout -q FETCH_HEAD
-    fi
-}
 fetch "$DEPS/astc-encoder" https://github.com/ARM-software/astc-encoder.git "$ASTCENC_COMMIT"
 fetch "$DEPS/stb" https://github.com/nothings/stb.git "$STB_COMMIT"
 fetch "$DEPS/stb_image_resize" https://github.com/nothings/stb_image_resize.git "$STB_RESIZE_COMMIT"

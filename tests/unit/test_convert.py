@@ -129,6 +129,12 @@ class ConvertTest(unittest.TestCase):
         self.assertEqual(out["a.png"], data)
         self.assertIn("a.png", self.stderr)
 
+    def test_repack_splits_without_the_encoder(self):
+        data = { "a.png" : support.png(8, 8, gradient), "b.ogg" : os.urandom(700000), "c.ogg" : os.urandom(700000) }
+        files = self.convert(data, { }, "--repack", "--archive-size", "1", "--encoder", "missing")
+        self.assertEqual(files, data)
+        self.assertEqual(len([ i for i in os.listdir(self.output) if i.endswith(".rpa") ]), 2)
+
     def test_unknown_setting(self):
         self.convert({ "a.txt" : b"" }, { "defaults" : { "blocks" : "4x4" } }, status=2)
 

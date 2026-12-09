@@ -24,3 +24,4 @@ for v in "$@"; do
 done
 
 cp "$ROOT/converter/rastc-convert.py" "$ROOT/converter/movies.py" "$ROOT/converter/rpa.py" "$ROOT/build/codec/aarch64/rastc-encode" "$OUT/converter/"
+[ ! -x "$ROOT/build/ffmpeg/ffmpeg" ] || cp "$ROOT/build/ffmpeg/ffmpeg" "$OUT/converter/"
