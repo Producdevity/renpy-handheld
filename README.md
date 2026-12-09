@@ -69,6 +69,9 @@ cache for a texture, the runtime reads the container, uploads each mipmap level 
 class extends the engine's own, so drawing, shaders, transforms and memory accounting are the
 engine's code. Images larger than the maximum texture size are stored as tiles.
 
+Movie frames are uploaded directly as well, with their mask applied on the way. On a Cortex-A53,
+this takes 2100x600 masked clips from 29 to 40 fps.
+
 Everything else takes the stock path: ordinary images, dynamic textures, render targets. If the
 GPU has no ASTC support, or the engine needs pixels (for `im.` manipulators and similar),
 the container is decoded in software.

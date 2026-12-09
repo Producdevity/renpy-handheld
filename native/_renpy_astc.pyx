@@ -1,12 +1,34 @@
-# GPU side of renpy-astc: a GLTexture whose pixels are ASTC blocks.
+# GPU side of renpy-astc: GLTextures that hold ASTC blocks or a movie frame.
 # Built once per Ren'Py release, because it extends the engine's extension types.
+
+from cpython.bytes cimport PyBytes_AS_STRING, PyBytes_FromStringAndSize
 
 from renpy.uguu.gl cimport *
 from renpy.gl2.gl2draw cimport GL2Draw
 from renpy.gl2.gl2mesh2 cimport Mesh2
 from renpy.gl2.gl2texture cimport GLTexture, TextureLoader
 
+from pygame_sdl2 cimport *
+import_pygame_sdl2()
+
 import renpy
+
+cdef extern from *:
+    """
+    /* Premultiplies a row of RGBA pixels, with alpha from the red channel of the mask. */
+    static void premultiply(
+        const unsigned char *src, const unsigned char *mask, unsigned char *dst, int width) {
+        for (int i = 0; i < width * 4; i += 4) {
+            unsigned a = mask[i];
+            for (int c = 0; c < 3; c++) {
+                unsigned v = src[i + c] * a + 128;
+                dst[i + c] = (v + (v >> 8)) >> 8;
+            }
+            dst[i + 3] = a;
+        }
+    }
+    """
+    void premultiply(const unsigned char *src, const unsigned char *mask, unsigned char *dst, int width) nogil
 
 cdef GLenum NUM_COMPRESSED_TEXTURE_FORMATS = 0x86A2
 cdef GLenum COMPRESSED_TEXTURE_FORMATS = 0x86A3
@@ -148,17 +170,124 @@ cdef class CompressedGLTexture(GLTexture):
         self.blocks = None
 
     def release(self):
+        _release(self, self.accounted)
+
+
+cdef class MovieGLTexture(GLTexture):
+    """
+    One frame of a movie. The stock path combines frame and mask byte by byte, and premultiplies
+    with an extra render pass and copy.
+    """
+
+    cdef object pixels
+    cdef int accounted
+
+    def __init__(self, surface, GL2Draw draw, side_mask):
+
+        cdef TextureLoader loader = draw.texture_loader
+        cdef SDL_Surface *s = PySurface_AsSurface(surface)
+        cdef int width = s.w // 2 if side_mask else s.w
+        cdef int height = s.h
+        cdef int y
+        cdef const unsigned char *src = <const unsigned char *> s.pixels
+        cdef unsigned char *dst
+
+        total = loader.total_texture_size
+        GLTexture.__init__(self, (width, height), loader)
+        loader.total_texture_size = total
+
+        if side_mask:
+            self.pixels = PyBytes_FromStringAndSize(NULL, width * height * 4)
+            dst = <unsigned char *> PyBytes_AS_STRING(self.pixels)
+            with nogil:
+                for y in range(height):
+                    premultiply(src, src + width * 4, dst, width)
+                    src += s.pitch
+                    dst += width * 4
+        else:
+            self.pixels = surface
+
+        self.texture_width = width
+        self.texture_height = height
+        self.accounted = 0
+        self.properties = { "mipmap" : False }
+        self.mesh = Mesh2.texture_rectangle(0.0, 0.0, width, height, 0.0, 0.0, 1.0, 1.0)
+
+        loader.texture_load_queue.add(self)
+
+    def load_gltexture(self):
+
+        cdef GLuint tex
+        cdef GLenum error
+        cdef SDL_Surface *s
+        cdef const void *data
+        cdef int row = 0
         cdef TextureLoader loader = self.loader
 
         if self.loaded:
-            loader.free_list.append(self.number)
-            loader.total_texture_size -= self.accounted
+            return
 
+        if isinstance(self.pixels, bytes):
+            data = PyBytes_AS_STRING(self.pixels)
+        else:
+            s = PySurface_AsSurface(self.pixels)
+            data = s.pixels
+            row = s.pitch // 4
+
+        while glGetError():
+            pass
+
+        glGenTextures(1, &tex)
+        glActiveTexture(GL_TEXTURE0)
+        glBindTexture(GL_TEXTURE_2D, tex)
+
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE)
+
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, row)
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, self.texture_width, self.texture_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data)
+        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0)
+
+        error = glGetError()
+        if error:
+            glDeleteTextures(1, &tex)
+            raise RuntimeError("glTexImage2D failed with error 0x%x." % error)
+
+        self.accounted = self.texture_width * self.texture_height * 4
+        loader.total_texture_size += self.accounted
+        loader.allocated.add(tex)
+
+        self.number = tex
+        self.loaded = True
+        self.pixels = None
+
+    def release(self):
+        _release(self, self.accounted)
+
+
+def _release(texture, int accounted):
+    cdef GLTexture t = texture
+
+    if t.loaded:
+        t.loader.free_list.append(t.number)
+        t.loader.total_texture_size -= accounted
+
+
+# Python classes, because extension types do not run __del__.
 
 class CompressedTexture(CompressedGLTexture):
-    """
-    A Python class, because extension types do not run __del__.
-    """
+
+    def __del__(self):
+        try:
+            self.release()
+        except (TypeError, AttributeError):
+            pass
+
+
+class MovieTexture(MovieGLTexture):
 
     def __del__(self):
         try:

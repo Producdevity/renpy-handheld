@@ -104,8 +104,11 @@ init python:
             check(name + ": path", (engine.stats["gpu"] > gpu) == uses_gpu and (engine.stats["decoded"] > decoded) != uses_gpu)
             renpy.free_memory()
 
+        from renpy_astc import movie
         movies = [ ]
+        native = movie.native
         for i in ("images/png", "astc"):
+            movie.native = native if i == "astc" else None
             renpy.scene()
             renpy.show("bg", what=Solid("#357"), tag="bg")
             renpy.show("movie", what=Movie(play=i + "/mask.webm", side_mask=True), tag="movie", at_list=[ Transform(anchor=(0, 0), pos=(10, 10)) ])
