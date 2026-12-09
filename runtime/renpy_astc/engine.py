@@ -39,7 +39,7 @@ def log(*args):
 
 
 def _load_native():
-    version = renpy.version_only
+    version = ".".join(str(i) for i in renpy.version_tuple[:3])
     filename = os.path.join(os.path.dirname(os.path.abspath(__file__)), "native", version, "_renpy_astc.so")
 
     if not os.path.exists(filename):
@@ -212,25 +212,33 @@ def _image_size(im):
     return _stock_image_size(im)
 
 
+def _wrap(owner, names, replacement):
+    """
+    Replaces functions and returns the stock one. Ren'Py's reload imports this module again but
+    keeps the patched classes, so the stock function is kept on the replacement.
+    """
+
+    current = getattr(owner, names[0])
+    stock = getattr(current, "_renpy_astc_stock", current)
+    replacement._renpy_astc_stock = stock
+
+    for i in names:
+        setattr(owner, i, replacement)
+
+    return stock
+
+
 def install():
     global _native, _stock_get, _stock_load_image, _stock_image_size
 
-    if _stock_get is not None:
-        return
+    if _stock_get is None:
+        try:
+            _native = _load_native()
+        except Exception as e:
+            log("the GPU module did not load:", repr(e))
 
-    try:
-        _native = _load_native()
-    except Exception as e:
-        log("the GPU module did not load:", repr(e))
+        log(__version__, "installed for Ren'Py", renpy.version_only)
 
-    _stock_get = renpy.display.im.Cache.get
-    renpy.display.im.Cache.get = _cache_get
-
-    _stock_load_image = renpy.display.pgrender.load_image
-    renpy.display.pgrender.load_image = _load_image
-    renpy.display.pgrender.load_image_unscaled = _load_image
-
-    _stock_image_size = renpy.exports.image_size
-    renpy.exports.image_size = _image_size
-
-    log(__version__, "installed for Ren'Py", renpy.version_only)
+    _stock_get = _wrap(renpy.display.im.Cache, [ "get" ], _cache_get)
+    _stock_load_image = _wrap(renpy.display.pgrender, [ "load_image", "load_image_unscaled" ], _load_image)
+    _stock_image_size = _wrap(renpy.exports, [ "image_size" ], _image_size)

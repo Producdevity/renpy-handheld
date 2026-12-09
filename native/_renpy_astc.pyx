@@ -69,7 +69,10 @@ cdef class CompressedGLTexture(GLTexture):
 
         cdef TextureLoader loader = draw.texture_loader
 
+        # Ren'Py 8.0 counts uncompressed bytes here.
+        total = loader.total_texture_size
         GLTexture.__init__(self, size, loader)
+        loader.total_texture_size = total
 
         self.blocks = blocks
         self.internal_format = ASTC_BASE + BLOCKS.index(block)
@@ -84,7 +87,7 @@ cdef class CompressedGLTexture(GLTexture):
 
         loader.texture_load_queue.add(self)
 
-    def load(self):
+    def load_gltexture(self):
 
         cdef GLuint tex
         cdef GLenum error

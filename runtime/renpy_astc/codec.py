@@ -44,6 +44,16 @@ def decode_tile(c, tile):
     return pixels.raw
 
 
+def _fill(surf, pixels):
+    """Surface.from_data, which Ren'Py 8.0 does not have."""
+
+    row = surf.get_width() * 4
+    pitch = surf.get_pitch()
+
+    for y in range(surf.get_height()):
+        ctypes.memmove(surf._pixels_address + y * pitch, pixels[y * row:(y + 1) * row], row)
+
+
 def decode_surface(c):
     """Returns a surface with the image's logical size."""
 
@@ -53,7 +63,7 @@ def decode_surface(c):
 
     for tile in c.tiles:
         surf = pygame.Surface(tile.size, pygame.SRCALPHA, 32, (0x000000ff, 0x0000ff00, 0x00ff0000, 0xff000000))
-        surf.from_data(decode_tile(c, tile))
+        _fill(surf, decode_tile(c, tile))
 
         # The part of the texture that covers the tile, without its border.
         tw, th = tile.size
