@@ -4,6 +4,7 @@
 # PLAY_PROBE_STEP=2    Seconds before dialogue, pauses and movies are advanced.
 # PLAY_PROBE_LABEL=    Start at this label instead of "start".
 # PLAY_PROBE_SEED=1    Selects the menu choices.
+# PLAY_PROBE_STACKS=1  Report where the time of slow frames went.
 # PLAY_PROBE_EXEC=     Python to run before the game starts, to change settings.
 #
 # Use with RENPY_SKIP_SPLASHSCREEN=1 and RENPY_SKIP_MAIN_MENU=1.
@@ -16,7 +17,11 @@ init 1999 python hide:
 
     if path:
 
+        import collections
+        import gc
         import random
+        import sys
+        import threading
         import time
 
         step = float(os.environ.get("PLAY_PROBE_STEP", "2"))
@@ -59,6 +64,41 @@ init 1999 python hide:
             except Exception:
                 return 0
 
+        samples = collections.deque(maxlen=2000)
+        collecting = [ 0.0 ]
+
+        def sample():
+            main = threading.main_thread().ident
+
+            while True:
+                now = clock()
+                for ident, frame in list(sys._current_frames().items()):
+                    if ident == sampler.ident:
+                        continue
+                    names = [ ]
+                    while frame is not None and len(names) < 40:
+                        names.append("%s:%s" % (os.path.basename(frame.f_code.co_filename).rpartition(".")[0], frame.f_code.co_name))
+                        frame = frame.f_back
+                    samples.append((now, ident == main, names))
+                time.sleep(.003)
+
+        def garbage(phase, info):
+            if phase == "start":
+                collecting[0] = clock()
+            elif clock() - collecting[0] > .01:
+                write("gc", "generation=%d" % info["generation"], "%.0f" % ((clock() - collecting[0]) * 1000))
+
+        def explain(start, end):
+            """Writes the functions that were running, with the share of samples they were in."""
+
+            for main in (True, False):
+                window = [ names for when, is_main, names in list(samples) if is_main == main and start <= when <= end ]
+                counts = collections.Counter(name for names in window for name in set(names))
+                idle = ("threading:wait", "selectors:select")
+                top = [ "%s %d%%" % (name, 100 * n // len(window)) for name, n in counts.most_common(45) if n * 10 >= len(window) and not name.startswith(idle) ]
+                if window:
+                    write("stack", "main" if main else "others", len(window), ", ".join(top))
+
         def flush():
             state.flushed = clock()
             textures = renpy.get_texture_size()
@@ -99,12 +139,17 @@ init 1999 python hide:
 
             if state.advanced is not None:
                 state.latencies.append(now - state.advanced)
+                if sampler and now - state.advanced > .1:
+                    write("slow advance", state.label, "%.0f" % ((now - state.advanced) * 1000))
+                    explain(state.advanced, now)
                 state.advanced = None
             elif state.last_frame is not None:
                 state.intervals.append(now - state.last_frame)
 
                 if now - state.last_frame > .1:
                     write("hitch", state.label, "%.0f" % ((now - state.last_frame) * 1000))
+                    if sampler:
+                        explain(state.last_frame, now)
 
             state.last_frame = now
             return rv
@@ -123,7 +168,7 @@ init 1999 python hide:
                 state.menu = False
 
             state.advanced = clock()
-            write("choice", state.label, [ i[0] for i in items if i[1] == rv ])
+            write("choice", state.label, repr(rv), "of %d" % len(items))
             return rv
 
         def start_interact():
@@ -144,6 +189,13 @@ init 1999 python hide:
         def label(name, abnormal):
             state.label = name
             write("label", name)
+
+        sampler = None
+
+        if os.environ.get("PLAY_PROBE_STACKS") == "1":
+            gc.callbacks.append(garbage)
+            sampler = threading.Thread(target=sample, daemon=True)
+            sampler.start()
 
         class Choice(object):
             def choice(self, items):

@@ -3,7 +3,8 @@
 # Usage: tools/assemble.sh <output-dir> [renpy-version ...]
 #
 #   game/        copy into a game's game/ directory
-#   converter/   image converter, needs Python 3.6 or later
+#   converter/   converter, needs Python 3.6 or later
+#   licenses/
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -12,8 +13,9 @@ OUT=$1; shift
 [ "$#" -gt 0 ] || set -- 8.0.3 8.1.3 8.3.4
 
 PKG="$OUT/game/renpy-astc/renpy_astc"
-rm -rf "$OUT/game" "$OUT/converter"
-mkdir -p "$PKG/native" "$OUT/converter"
+DEPS="$ROOT/build/deps"
+rm -rf "$OUT/game" "$OUT/converter" "$OUT/licenses"
+mkdir -p "$PKG/native" "$OUT/converter" "$OUT/licenses"
 
 cp "$ROOT/runtime/00renpy_astc.rpy" "$OUT/game/"
 cp "$ROOT"/runtime/renpy_astc/*.py "$PKG/"
@@ -24,4 +26,13 @@ for v in "$@"; do
 done
 
 cp "$ROOT/converter/rastc-convert.py" "$ROOT/converter/movies.py" "$ROOT/converter/rpa.py" "$ROOT/build/codec/aarch64/rastc-encode" "$OUT/converter/"
-[ ! -x "$ROOT/build/ffmpeg/ffmpeg" ] || cp "$ROOT/build/ffmpeg/ffmpeg" "$OUT/converter/"
+
+cp "$ROOT/LICENSE" "$OUT/licenses/LICENSE.renpy-astc.txt"
+cp "$DEPS/astc-encoder/LICENSE.txt" "$OUT/licenses/LICENSE.astc-encoder.txt"
+cp "$DEPS/stb/LICENSE" "$OUT/licenses/LICENSE.stb.txt"
+cp "$ROOT/build/codec/LICENSE.libwebp.txt" "$OUT/licenses/"
+if [ -x "$ROOT/build/ffmpeg/ffmpeg" ]; then
+    cp "$ROOT/build/ffmpeg/ffmpeg" "$OUT/converter/"
+    cp "$DEPS/ffmpeg/COPYING.LGPLv2.1" "$OUT/licenses/LICENSE.ffmpeg.txt"
+    cp "$DEPS/libvpx/LICENSE" "$OUT/licenses/LICENSE.libvpx.txt"
+fi

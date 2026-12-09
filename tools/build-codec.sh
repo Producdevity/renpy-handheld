@@ -23,6 +23,7 @@ case "$PLATFORM" in
         docker build -q -t "$IMAGE" --build-arg CYTHON_VERSION="$CYTHON_VERSION" "$ROOT/docker" >/dev/null
         docker run --rm --platform linux/arm64 -u "$(id -u):$(id -g)" -v "$ROOT:/work" "$IMAGE" \
             make -C /work/codec -j4 OUT=/work/build/codec/aarch64 \
-            WEBP_CFLAGS= WEBP_LIBS=-l:libwebp.a EXTRA_LDFLAGS="-static-libstdc++ -static-libgcc -s" ;;
+            WEBP_CFLAGS= WEBP_LIBS=-l:libwebp.a EXTRA_LDFLAGS="-static-libstdc++ -static-libgcc -s"
+        docker run --rm --platform linux/arm64 "$IMAGE" cat /usr/share/doc/libwebp-dev/copyright > "$ROOT/build/codec/LICENSE.libwebp.txt" ;;
     *) echo "Unknown platform $PLATFORM" >&2; exit 1 ;;
 esac
