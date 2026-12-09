@@ -1,6 +1,5 @@
 #!/bin/sh
-# Runs inside the build image. Arguments: module names, e.g. renpy.gl2.gl2texture.
-# Expects /work/src/{renpy,pygame_sdl2} and writes /work/out/<module>.so.
+# Runs inside the build image. Expects /work/src/{renpy,pygame_sdl2}, writes /work/out/_renpy_astc.so.
 set -eu
 
 SRC=/work/src
@@ -8,7 +7,7 @@ GEN=/work/gen
 OUT=/work/out
 PYINC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])')
 
-mkdir -p "$GEN/include/pygame_sdl2" "$GEN/renpy" "$OUT"
+mkdir -p "$GEN/include/pygame_sdl2" "$OUT"
 
 cd "$SRC/pygame_sdl2/src"
 for m in rwobject surface display; do
@@ -18,13 +17,8 @@ done
 cp pygame_sdl2/pygame_sdl2.h "$GEN/include/pygame_sdl2/"
 
 cd "$SRC/renpy/module"
-for name in "$@"; do
-    pyx="../$(echo "$name" | tr . /).pyx"
-    c="$GEN/renpy/$name.c"
-    cython -Iinclude -I"$GEN/renpy" -I.. --3str -X profile=False -X embedsignature=True "$pyx" -o "$c"
-    # Symbols resolve against librenpython.so in the host process, so libpython is not linked.
-    cc -shared -fPIC -O2 -g0 -fno-strict-aliasing -DNDEBUG \
-        -I"$PYINC" -I"$GEN/include" -I. -Iinclude $(sdl2-config --cflags) \
-        "$c" -o "$OUT/$name.so"
-    strip --strip-unneeded "$OUT/$name.so"
-done
+cython -Iinclude -I.. --3str -X profile=False /toolkit/native/_renpy_astc.pyx -o "$GEN/_renpy_astc.c"
+# Python symbols come from the host process, so libpython is not linked.
+cc -shared -fPIC -O2 -fno-strict-aliasing -DNDEBUG -s \
+    -I"$PYINC" -I"$GEN/include" -I. -Iinclude $(sdl2-config --cflags) \
+    "$GEN/_renpy_astc.c" -o "$OUT/_renpy_astc.so"

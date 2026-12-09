@@ -8,6 +8,6 @@ RUN printf 'deb http://archive.debian.org/debian bullseye main\ndeb http://archi
 
 ARG CYTHON_VERSION
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends gcc libc6-dev libsdl2-dev \
+    && apt-get install -y --no-install-recommends g++ make libc6-dev libsdl2-dev libwebp-dev \
     && rm -rf /var/lib/apt/lists/* \
     && pip install --no-cache-dir "Cython==${CYTHON_VERSION}"
