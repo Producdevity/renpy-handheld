@@ -23,4 +23,4 @@ for v in "$@"; do
     cp "$ROOT/build/$v/out/_renpy_astc.so" "$PKG/native/$v/"
 done
 
-cp "$ROOT/converter/rastc-convert.py" "$ROOT/converter/rpa.py" "$ROOT/build/codec/aarch64/rastc-encode" "$OUT/converter/"
+cp "$ROOT/converter/rastc-convert.py" "$ROOT/converter/movies.py" "$ROOT/converter/rpa.py" "$ROOT/build/codec/aarch64/rastc-encode" "$OUT/converter/"

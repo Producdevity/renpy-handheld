@@ -104,6 +104,17 @@ init python:
             check(name + ": path", (engine.stats["gpu"] > gpu) == uses_gpu and (engine.stats["decoded"] > decoded) != uses_gpu)
             renpy.free_memory()
 
+        movies = [ ]
+        for i in ("images/png", "astc"):
+            renpy.scene()
+            renpy.show("bg", what=Solid("#357"), tag="bg")
+            renpy.show("movie", what=Movie(play=i + "/mask.webm", side_mask=True), tag="movie", at_list=[ Transform(anchor=(0, 0), pos=(10, 10)) ])
+            renpy.pause(1.0, hard=True)
+            surf = renpy.display.draw.screenshot(renpy.display.interface.surftree)
+            movies.append(ctypes.string_at(surf._pixels_address, surf.get_pitch() * surf.get_height()))
+        difference = sum(abs(a - b) for a, b in zip(*movies)) / float(len(movies[0]))
+        check("movie", difference <= 0.5 and all(len(set(i[::4])) > 20 for i in movies), "mean %.2f" % difference)
+
         check("image size", renpy.image_size("astc/alpha.png") == (400, 300) == renpy.image_size("png/alpha.png"))
 
         # Memory is counted in compressed bytes, and all of it is released.

@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -8,6 +9,7 @@ import time
 import unittest
 
 import support
+import movies
 import rpa
 from renpy_astc import codec, container
 
@@ -145,6 +147,24 @@ class ConvertTest(unittest.TestCase):
         self.assertEqual(p.returncode, 0)
         self.assertIn("Continuing", p.stdout)
         self.assertEqual(len(rpa.read_index(os.path.join(self.output, "astc-00.rpa"))), 60)
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
+    def test_movie(self):
+        path = os.path.join(self.tmp.name, "a.webm")
+        subprocess.check_call([ "ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=420x120:rate=10:duration=1",
+            "-f", "lavfi", "-i", "sine=duration=1", "-c:v", "libvpx", "-c:a", "libopus", path ])
+        with open(path, "rb") as f:
+            data = f.read()
+
+        profile = { "rules" : [ { "match" : [ "*.webm" ], "action" : "movie", "scale" : 0.5 } ] }
+        files = self.convert({ "a.webm" : data, "b.webm" : b"damaged" }, profile, status=1)
+
+        self.assertEqual(files["a.webm.size"], b"420 120")
+        support.write(path, files["a.webm"])
+        self.assertEqual(movies.probe("ffmpeg", path), (212, 60, 10.0))
+        self.assertIn(b"OpusHead", files["a.webm"])
+        self.assertEqual(files["b.webm"], b"damaged")
+        self.assertNotIn("b.webm.size", files)
 
 
 if __name__ == "__main__":

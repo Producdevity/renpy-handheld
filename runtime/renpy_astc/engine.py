@@ -16,7 +16,7 @@ import threading
 
 import renpy
 
-from renpy_astc import __version__, codec, container
+from renpy_astc import __version__, codec, container, movie
 
 _native = None
 _draw = None
@@ -242,3 +242,4 @@ def install():
     _stock_get = _wrap(renpy.display.im.Cache, [ "get" ], _cache_get)
     _stock_load_image = _wrap(renpy.display.pgrender, [ "load_image", "load_image_unscaled" ], _load_image)
     _stock_image_size = _wrap(renpy.exports, [ "image_size" ], _image_size)
+    movie.install(_wrap)

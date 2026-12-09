@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Converts the images of a Ren'Py game to ASTC and packs the result into new RPA archives.
+Converts the images of a Ren'Py game to ASTC, and its movies to a lower resolution, and packs
+the result into new RPA archives.
 
 Sources are .rpa files and game directories; when a name occurs twice the later source wins.
 Images keep their names, so game scripts do not change. Files that no rule drops are packed
@@ -14,7 +15,8 @@ A profile is a JSON file:
 
 Every rule whose pattern matches applies, in order. "*" also matches "/". Settings:
 
-    action    "convert" images (default), "keep" the original file, or "drop" it
+    action    "convert" images (default), "keep" the original file, "drop" it, or "movie" to
+              re-encode a movie as VP8 at its "scale", which needs ffmpeg with libvpx
     block     ASTC block size, 4x4 to 12x12
     quality   "fastest", "fast", "medium", "thorough" or a number from 0 to 100
     scale     texture size relative to the image; the image keeps its logical size
@@ -38,6 +40,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import movies # noqa: E402
 import rpa # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -70,7 +73,7 @@ def check_settings(settings, where):
 
     s = dict(DEFAULTS, **settings)
 
-    if s["action"] not in ("convert", "keep", "drop"):
+    if s["action"] not in ("convert", "keep", "drop", "movie"):
         raise ProfileError("%s: unknown action %r." % (where, s["action"]))
     if s["block"] not in BLOCKS:
         raise ProfileError("%s: unknown block size %r." % (where, s["block"]))
@@ -204,6 +207,7 @@ def main():
     ap.add_argument("--images-only", action="store_true", help="pack only the images that were converted")
     ap.add_argument("--threads", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--encoder", default=os.environ.get("RASTC_ENCODE", os.path.join(HERE, "rastc-encode")))
+    ap.add_argument("--ffmpeg", default=os.environ.get("FFMPEG", "ffmpeg"), help="used for movies (default: ffmpeg)")
     ap.add_argument("--progress", choices=("text", "lines", "none"), default="text", help="'lines' prints 'done total' pairs for another program")
     args = ap.parse_args()
 
@@ -220,19 +224,23 @@ def main():
     out = rpa.ArchiveSet(args.output, args.name, args.archive_size * 1000 * 1000, fingerprint(args, data, entries))
     finished = out.names()
 
-    jobs, keep, dropped = [ ], [ ], 0
+    jobs, clips, keep, dropped = [ ], [ ], [ ], 0
     for name in sorted(entries):
         s = profile.settings(name)
         if s["action"] == "drop":
             dropped += 1
         elif name in finished:
             pass
+        elif s["action"] == "movie":
+            clips.append((name, entries[name], s))
         elif s["action"] == "convert" and not entries[name].prefix:
             jobs.append((name, entries[name], s))
         elif not args.images_only:
             keep.append(name)
 
-    total = sum(e.size for _n, e, _s in jobs) + sum(entries[n].size for n in keep)
+    ffmpeg = movies.find_ffmpeg(args.ffmpeg) if clips else None
+
+    total = sum(e.size for _n, e, _s in jobs + clips) + sum(entries[n].size for n in keep)
     done = 0
     start = last = time.time()
     counts = { "converted" : 0, "kept" : 0, "failed" : 0 }
@@ -273,6 +281,20 @@ def main():
                     out.add(name, entry.read())
             progress(entry.size)
 
+        for (name, entry, _s), payload, size, error in movies.convert_all(ffmpeg, clips, args.threads, args.output):
+            if error is None:
+                counts["converted"] += 1
+                sizes["before"] += entry.size
+                sizes["after"] += len(payload)
+                out.add(name + movies.SIZE_SUFFIX, b"%d %d" % size)
+                out.add(name, payload)
+            else:
+                counts["failed"] += 1
+                print("\n%s: %s" % (name, error), file=sys.stderr)
+                if not args.images_only:
+                    out.add(name, entry.read())
+            progress(entry.size)
+
         for name in keep:
             out.add(name, entries[name].read())
             counts["kept"] += 1
@@ -298,6 +320,6 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         print("\nInterrupted. Run the same command to continue.", file=sys.stderr)
         sys.exit(130)
-    except (ProfileError, ValueError, OSError, RuntimeError) as e:
+    except (ProfileError, movies.MovieError, ValueError, OSError, RuntimeError) as e:
         print("\nrastc-convert: %s" % e, file=sys.stderr)
         sys.exit(2)

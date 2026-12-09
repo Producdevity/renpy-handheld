@@ -23,10 +23,15 @@ for VERSION in "$@"; do
     cp -R "$WORK/release/game/." "$ROOT/tests/engine/game/." "$WORK/project/game/"
 
     python3 "$ROOT/tests/engine/make_assets.py" "$WORK/source/astc"
+    # A still picture with a side-by-side mask.
+    ffmpeg -loglevel error -f lavfi -i "color=gray:s=400x300:r=10:d=2,format=rgb24,geq=r='X*255/W':g='Y*255/H':b=128" \
+        -f lavfi -i "color=black:s=400x300:r=10:d=2,drawbox=x=100:y=80:w=200:h=140:c=white:t=fill" \
+        -filter_complex hstack -pix_fmt yuv420p -auto-alt-ref 0 -c:v libvpx -crf 4 -b:v 8M "$WORK/source/astc/mask.webm"
     cp -R "$WORK/source/astc" "$WORK/project/game/images/png"
     cat > "$WORK/profile.json" <<JSON
 { "defaults": { "block": "4x4", "quality": "thorough" },
-  "rules": [ { "match": ["*/large.png"], "max_texture": 512 } ] }
+  "rules": [ { "match": ["*/large.png"], "max_texture": 512 },
+             { "match": ["*.webm"], "action": "movie", "scale": 0.5 } ] }
 JSON
     python3 "$ROOT/converter/rastc-convert.py" --encoder "$ROOT/build/codec/host/rastc-encode" --profile "$WORK/profile.json" \
         --progress none --output "$WORK/project/game" "$WORK/source" >/dev/null
