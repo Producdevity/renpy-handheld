@@ -4,7 +4,9 @@
 # PLAY_PROBE_STEP=2    Seconds before dialogue, pauses and movies are advanced.
 # PLAY_PROBE_LABEL=    Start at this label instead of "start".
 # PLAY_PROBE_SEED=1    Selects the menu choices.
-# PLAY_PROBE_STACKS=1  Report where the time of slow frames went.
+# PLAY_PROBE_STACKS=1  Report where the time of slow frames went. <file>.stacks gets the main thread's
+#                      samples with line numbers, in the format of flame graph tools.
+# PLAY_PROBE_SLOW=100  Milliseconds from which a frame counts as slow.
 # PLAY_PROBE_EXEC=     Python to run before the game starts, to change settings.
 #
 # Use with RENPY_SKIP_SPLASHSCREEN=1 and RENPY_SKIP_MAIN_MENU=1.
@@ -26,6 +28,7 @@ init 1999 python hide:
 
         step = float(os.environ.get("PLAY_PROBE_STEP", "2"))
         choices = random.Random(int(os.environ.get("PLAY_PROBE_SEED", "1")))
+        slow = float(os.environ.get("PLAY_PROBE_SLOW", "100")) / 1000
         first_label = os.environ.get("PLAY_PROBE_LABEL", "")
 
         core = renpy.display.core
@@ -76,10 +79,12 @@ init 1999 python hide:
                     if ident == sampler.ident:
                         continue
                     names = [ ]
-                    while frame is not None and len(names) < 40:
+                    lines = [ ]
+                    while frame is not None and len(names) < 100:
                         names.append("%s:%s" % (os.path.basename(frame.f_code.co_filename).rpartition(".")[0], frame.f_code.co_name))
+                        lines.append(frame.f_lineno)
                         frame = frame.f_back
-                    samples.append((now, ident == main, names))
+                    samples.append((now, ident == main, names, lines))
                 time.sleep(.003)
 
         def garbage(phase, info):
@@ -88,11 +93,20 @@ init 1999 python hide:
             elif clock() - collecting[0] > .01:
                 write("gc", "generation=%d" % info["generation"], "%.0f" % ((clock() - collecting[0]) * 1000))
 
-        def explain(start, end):
+        def explain(kind, start, end):
             """Writes the functions that were running, with the share of samples they were in."""
 
+            recent = [ i for i in list(samples) if start <= i[0] <= end ]
+            folded = collections.Counter(
+                ";".join("%s:%d" % i for i in zip(reversed(names), reversed(lines)))
+                for _when, is_main, names, lines in recent if is_main)
+
+            for stack, n in folded.items():
+                stacks.write("%s %s %.2f %.0f ms;%s %d\n" % (kind, state.label, end - began, (end - start) * 1000, stack, n))
+            stacks.flush()
+
             for main in (True, False):
-                window = [ names for when, is_main, names in list(samples) if is_main == main and start <= when <= end ]
+                window = [ names for _when, is_main, names, _lines in recent if is_main == main ]
                 counts = collections.Counter(name for names in window for name in set(names))
                 idle = ("threading:wait", "selectors:select")
                 top = [ "%s %d%%" % (name, 100 * n // len(window)) for name, n in counts.most_common(45) if n * 10 >= len(window) and not name.startswith(idle) ]
@@ -141,17 +155,17 @@ init 1999 python hide:
 
             if state.advanced is not None:
                 state.latencies.append(now - state.advanced)
-                if sampler and now - state.advanced > .1:
+                if sampler and now - state.advanced > slow:
                     write("slow advance", state.label, "%.0f" % ((now - state.advanced) * 1000))
-                    explain(state.advanced, now)
+                    explain("advance", state.advanced, now)
                 state.advanced = None
             elif state.last_frame is not None:
                 state.intervals.append(now - state.last_frame)
 
-                if now - state.last_frame > .1:
+                if now - state.last_frame > slow:
                     write("hitch", state.label, "%.0f" % ((now - state.last_frame) * 1000))
                     if sampler:
-                        explain(state.last_frame, now)
+                        explain("hitch", state.last_frame, now)
 
             state.last_frame = now
             return rv
@@ -199,6 +213,7 @@ init 1999 python hide:
         sampler = None
 
         if os.environ.get("PLAY_PROBE_STACKS") == "1":
+            stacks = open(path + ".stacks", "w")
             gc.callbacks.append(garbage)
             sampler = threading.Thread(target=sample, daemon=True)
             sampler.start()
