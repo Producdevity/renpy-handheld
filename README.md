@@ -1,16 +1,16 @@
-# renpy-astc
+# renpy-handheld
 
-ASTC textures for Ren'Py games on devices with little memory. Images are compressed once,
-ahead of time, and go to the GPU as they are: no PNG decoding, no RGBA copy in RAM, no
-premultiplication at run time. A 1920x1080 image takes 8.3 MB as RGBA and 0.9 MB as ASTC 6x6.
+Runs Ren'Py games on handhelds with little memory and a slow processor. It works with unmodified
+games and engines. Each part can be used alone:
 
-It works with unmodified games and engines. There are three parts, and each can be used alone:
-
-- **Runtime** (`runtime`, `native`): an add-on for a game's `game` folder. It teaches the
-  engine to load converted images. Tested with Ren'Py 8.0.3, 8.1.3 and 8.3.4 on AArch64.
-- **Converter** (`converter`, `codec`): compresses the images of a game and packs them into new
-  archives. It can also re-encode movies at a lower resolution.
-- **Container** (`runtime/renpy_astc/container.py`): the file format between the two.
+- **Textures** (`runtime/renpy_astc`, `native`): an add-on for a game's `game` folder. It teaches
+  the engine to load ASTC images, which go to the GPU as they are: no PNG decoding, no RGBA copy
+  in RAM, no premultiplication at run time. A 1920x1080 image takes 8.3 MB as RGBA and 0.9 MB as
+  ASTC 6x6. It also uploads movie frames with less work. Tested with Ren'Py 8.0.3, 8.1.3 and
+  8.3.4 on AArch64.
+- **Converter** (`converter`, `codec`): compresses the images of a game, re-encodes its movies at
+  a lower resolution, and packs or splits archives.
+- **Container** (`runtime/renpy_astc/container.py`): the image file format between the two.
 
 ## Use
 
