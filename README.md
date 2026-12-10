@@ -95,22 +95,22 @@ Run `rastc-convert.py --help` for all settings. What to choose:
   decoded and uploaded whole. On an RG35XX-H, a scene with a masked 40 fps clip went from 18 to
   39 fps when the clip shrank from 1050x600 to 700x400.
 - `block`: 6x6 is a good default. 4x4 for text and thin lines, 8x8 to save more.
-- `quality`: `fastest` is 0.2 dB below `fast` at 6x6 and takes about 60% of the time. `draft` is
-  0.6 dB below `fastest` and again takes about 60% of the time.
+- `quality`: `fastest` is 0.2 to 0.3 dB below `fast` at 5x5 and 6x6 and takes 65 to 75% of the time.
+  `medium` is 1 dB or more above `fast` and takes 3 to 4 times as long.
 - `mipmaps`: turn them off if the game never shrinks its images below the texture size. This saves
   a quarter of the space and of the time.
-- For a conversion on the device, use 5x5 with `draft` and no mipmaps. It looks better than 6x6 with
-  `fastest` and mipmaps (40.0 against 39.6 dB on 60 images), is 7% larger and 2.4 times as fast.
+- For a conversion on the device, use 5x5 with `fastest` and no mipmaps. It looks better than 6x6
+  with mipmaps and is 7% larger.
 - `bounds`: `full` for images that the game loads with `optimize_bounds=False`.
 
-Measured on 40 images of a 1080p game, at the size a 640x360 picture shows them:
+Measured on 60 images of a 1080p game at scale 0.5 with `fast`, against the resized image:
 
-| Scale | Block | Size | PSNR, median |
-|--|--|--|--|
-| 0.5 | 4x4 | 13.8 MB | 40.1 dB |
-| 0.5 | 5x5 | 8.8 MB | 39.7 dB |
-| 0.5 | 6x6 | 6.1 MB | 39.0 dB |
-| 0.5 | 8x8 | 3.5 MB | 37.2 dB |
+| Block | Size | PSNR, median |
+|--|--|--|
+| 4x4 | 27.1 MB | 49.3 dB |
+| 5x5 | 17.4 MB | 43.1 dB |
+| 6x6 | 12.1 MB | 39.1 dB |
+| 8x8 | 6.8 MB | 34.3 dB |
 
 ## How images and movies work
 

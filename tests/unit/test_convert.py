@@ -66,8 +66,8 @@ class ConvertTest(unittest.TestCase):
         for x, y in ((0, 0), (127, 0), (0, 63), (127, 63), (50, 30)):
             self.assertPixel(pixels, 128, x, y, gradient(x, y))
 
-    def test_draft_quality(self):
-        c = self.one(support.png(128, 64, gradient), quality="draft", mipmaps=False)
+    def test_fastest_quality(self):
+        c = self.one(support.png(128, 64, gradient), quality="fastest", mipmaps=False)
         self.assertEqual(c.tiles[0].levels, 1)
         pixels = codec.decode_tile(c, c.tiles[0])
         for x, y in ((0, 0), (127, 0), (0, 63), (127, 63), (50, 30)):
