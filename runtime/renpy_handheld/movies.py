@@ -1,6 +1,6 @@
 """
-Shows movies that were converted to a lower resolution at their original size, and uploads the
-frames of every movie with less work.
+Shows movies that were converted to a lower resolution at their original size, uploads the frames
+of every movie with less work, and keeps drawing until a movie has its first frame.
 """
 
 import renpy
@@ -32,9 +32,6 @@ def _read_frame(channel, side_mask):
     The stock function without a mask channel and mipmaps.
     """
 
-    if not renpy.audio.music.get_playing(channel):
-        return None, False
-
     surf = renpy.audio.music.get_channel(channel).read_video()
     if surf is None:
         return renpy.display.video.texture.get(channel, None), False
@@ -44,18 +41,27 @@ def _read_frame(channel, side_mask):
     return tex, True
 
 
+def _has_frame(channel, mask_channel):
+    return all(renpy.audio.music.get_channel(i).video_ready() for i in (channel, mask_channel) if i)
+
+
 def _get_movie_texture(channel, mask_channel=None, side_mask=False, mipmap=None):
+    filename = renpy.audio.music.get_playing(channel)
+    if not filename:
+        return None, False
+
     if mipmap is None:
         mipmap = renpy.config.mipmap_movies
 
-    if gpu.module and (side_mask or not mask_channel) and not mipmap and hasattr(renpy.display.draw, "texture_loader"):
+    # Reading a frame waits until the movie has started.
+    if not _has_frame(channel, mask_channel):
+        tex, new = renpy.display.video.texture.get(channel, None), False
+    elif gpu.module and (side_mask or not mask_channel) and not mipmap and hasattr(renpy.display.draw, "texture_loader"):
         tex, new = _read_frame(channel, side_mask)
     else:
         tex, new = _stock_get_movie_texture(channel, mask_channel, side_mask, mipmap)
 
-    filename = renpy.audio.music.get_playing(channel)
-
-    if tex is None or not filename:
+    if tex is None:
         return tex, new
 
     size = original_size(filename)
