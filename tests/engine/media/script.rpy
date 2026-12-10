@@ -10,6 +10,8 @@ init python:
     import ctypes
     import os
     import pygame_sdl2 as pygame
+    import threading
+    import time
 
     renpy.register_shader("test.invert", variables="""
         uniform sampler2D tex0;
@@ -82,6 +84,33 @@ init python:
         surf = renpy.display.draw.screenshot(renpy.display.interface.surftree)
         return surf.get_size(), ctypes.string_at(surf._pixels_address, surf.get_pitch() * surf.get_height())
 
+    def check_movie_start():
+        from renpy_handheld import audio
+
+        stock = audio._stock_unpause_all_at_start
+        if stock is None:
+            return
+
+        started = threading.Event()
+
+        def slow_start():
+            started.set()
+            time.sleep(1.0)
+            stock()
+
+        audio._stock_unpause_all_at_start = slow_start
+        renpy.music.play("astc/mask.webm", channel="movie", synchro_start=True)
+        renpy.audio.audio.interact()
+        started.wait(5.0)
+
+        start = time.time()
+        name = renpy.music.get_playing("movie")
+        duration = time.time() - start
+        audio._stock_unpause_all_at_start = stock
+
+        check("drawing does not wait for a movie to start", started.is_set() and name == "astc/mask.webm" and duration < 0.5, "%s %.2f" % (name, duration))
+        renpy.music.stop(channel="movie")
+
     def run_tests():
         from renpy_handheld import gpu, textures
 
@@ -117,6 +146,8 @@ init python:
             movies.append(ctypes.string_at(surf._pixels_address, surf.get_pitch() * surf.get_height()))
         difference = sum(abs(a - b) for a, b in zip(*movies)) / float(len(movies[0]))
         check("movie", difference <= 0.5 and all(len(set(i[::4])) > 20 for i in movies), "mean %.2f" % difference)
+
+        check_movie_start()
 
         check("image size", renpy.image_size("astc/alpha.png") == (400, 300) == renpy.image_size("png/alpha.png"))
 

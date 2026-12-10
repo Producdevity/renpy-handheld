@@ -10,10 +10,11 @@ __version__ = "0.1.0"
 
 
 def install():
-    from renpy_handheld import gpu, movies, textures
+    from renpy_handheld import audio, gpu, movies, textures
 
     if gpu.module is None:
         gpu.load()
 
     textures.install()
     movies.install()
+    audio.install()
