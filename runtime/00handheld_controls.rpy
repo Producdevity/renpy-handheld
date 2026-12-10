@@ -7,3 +7,8 @@ python early hide:
 
     if not hasattr(pygame_sdl2, "CONTROLLERSENSORUPDATE"):
         pygame_sdl2.CONTROLLERSENSORUPDATE = -1
+
+# The firmware and overlays use the Menu button. Start opens the game menu.
+init python hide:
+
+    config.pad_bindings["pad_guide_press"] = [ ]

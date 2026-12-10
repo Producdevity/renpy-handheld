@@ -30,6 +30,7 @@ init python:
         check("the script is left out of garbage collection", gc.isenabled() and gc.get_freeze_count() > 10000)
         check("thread switch interval", sys.getswitchinterval() < 0.001)
         check("sensor event constant", pygame_sdl2.CONTROLLERSENSORUPDATE < 0)
+        check("the Menu button does nothing in the game", not config.pad_bindings["pad_guide_press"])
 
     def check_saves():
         check("saves use one folder", len(renpy.loadsave.location.active_locations()) == 1)
