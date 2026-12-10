@@ -23,6 +23,7 @@ init python:
 
     LANGUAGES = [ None, "spanish", "french" ]
     CAPTIONS = [ "Hello.", "Hola.", "Bonjour." ]
+    QUESTIONS = [ "Ready?", "¿Listo?", "Prêt ?" ]
 
     def check(name, ok, detail=""):
         print("%s %s %s" % ("ok  " if ok else "FAIL", name, detail))
@@ -172,8 +173,9 @@ init python:
     def next_language():
         current = LANGUAGES.index(_preferences.language)
         caption = "".join(renpy.get_widget("say", "what").text)
+        choosing = renpy.get_screen("choice") is not None
 
-        check("caption", caption == CAPTIONS[current], caption)
+        check("line above a choice" if choosing else "caption", caption == (QUESTIONS if choosing else CAPTIONS)[current], caption)
         check("the game continues from the first launch", first_launch == "1", first_launch)
         check("no language is loaded early", not any(loaded(i) for i in LANGUAGES[current + 1:]))
         check("this language is loaded", current == 0 or loaded(LANGUAGES[current]))
@@ -185,6 +187,11 @@ init python:
             renpy.run([ Language(None), Function(renpy.restart_interaction) ])
             return
 
+        # The second change happens while a choice is open.
+        if current == 1 and not choosing:
+            renpy.end_interaction(True)
+            return
+
         change = Language(LANGUAGES[current + 1])
         check("the next language can be selected", change.get_sensitive())
         check("the actions after a language change ran", persistent.selected == _preferences.language)
@@ -192,7 +199,7 @@ init python:
 
     def check_first_language():
         caption = "".join(renpy.get_widget("say", "what").text)
-        check("the first language needs no restart", caption == CAPTIONS[0], caption)
+        check("the first language needs no restart", caption == QUESTIONS[0], caption)
 
         path = os.environ["RENPY_HANDHELD_LANGUAGE"]
         if os.path.exists(path):
@@ -213,6 +220,11 @@ screen quarters():
 
 screen say(who, what):
     text what id "what"
+
+screen choice(items):
+    vbox:
+        for i in items:
+            textbutton i.caption action i.action
 
 screen driver():
     timer 0.5 repeat True action Function(next_language)
@@ -238,4 +250,8 @@ label start:
     $ renpy.checkpoint()
     show screen driver
     "Hello." id greeting
+    "Ready?" nointeract id question
+    menu:
+        "Yes":
+            pass
     "The end."
