@@ -23,6 +23,19 @@ trap 'fail "Setup failed. See $port/setup.log."' ERR
 MOVE_FOLDERS=
 . ./setup.conf
 
+# Some firmware saves power after minutes without a button press, which makes this take hours.
+keep_cpu_speed() {
+  local file governor
+  for file in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do
+    [ -w "$file" ] || continue
+    governor=$(<"$file")
+    while sleep 5; do
+      [ "$(<"$file")" = "$governor" ] || echo "$governor" > "$file"
+    done > /dev/null 2>&1 &
+  done
+  trap 'kill $(jobs -p) 2>/dev/null || :' EXIT
+}
+
 # Turns the converter's "done total" lines into one line per percent.
 show_progress() {
   local line percent last=
@@ -57,6 +70,8 @@ fi
 
 echo "Converting images and videos for this device."
 echo "Keep it charged. If you stop, the next launch continues."
+
+keep_cpu_speed
 
 python3 converter/rastc-convert.py --profile profile.json --output game --name data \
   --progress lines "$input"/*.rpa "$input" | show_progress
