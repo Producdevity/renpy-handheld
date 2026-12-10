@@ -5,6 +5,7 @@
 #   game/        copy into a game's game/ directory
 #   converter/   converter, needs Python 3.6 or later
 #   portmaster/  setup script and launcher functions for a PortMaster port
+#                Without .sh, because some frontends list every .sh file as a game.
 #   licenses/
 set -eu
 

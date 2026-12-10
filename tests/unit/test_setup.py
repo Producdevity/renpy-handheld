@@ -12,7 +12,7 @@ PORT = "testgame"
 
 
 class SetupTest(unittest.TestCase):
-    """Runs portmaster/setup.sh the way PortMaster's patcher does."""
+    """Runs portmaster/setup the way PortMaster's patcher does."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -32,7 +32,7 @@ class SetupTest(unittest.TestCase):
         return os.path.exists(os.path.join(self.port, name))
 
     def setup(self):
-        p = subprocess.run([ os.path.join(self.port, "portmaster", "setup.sh") ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+        p = subprocess.run([ os.path.join(self.port, "portmaster", "setup") ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
         self.assertEqual(p.returncode != 0, "Patching process failed!" in p.stdout, p.stdout)
         self.assertEqual(p.returncode == 0, self.exists("game/.converted"), p.stdout)
         return p.returncode, p.stdout

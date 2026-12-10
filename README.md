@@ -42,9 +42,9 @@ Docker is needed for the build. `out` then holds everything.
    start the game:
 
    ```sh
-   export PATCHER_FILE="$GAMEDIR/portmaster/setup.sh"
+   export PATCHER_FILE="$GAMEDIR/portmaster/setup"
 
-   source "$GAMEDIR/portmaster/renpy.sh"
+   source "$GAMEDIR/portmaster/renpy-functions"
    export RENPY_HANDHELD_LANGUAGE="$GAMEDIR/conf/language"
    renpy_mount renpy_8.1.3
    renpy_run
