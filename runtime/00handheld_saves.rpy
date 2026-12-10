@@ -12,6 +12,7 @@ init 1998 python hide:
     import threading
     import time
     import renpy.savelocation
+    from renpy_handheld.patch import wrap
 
     MultiLocation = renpy.savelocation.MultiLocation
 
@@ -132,3 +133,29 @@ init 1998 python hide:
         stock_autosave(take_screenshot)
 
     renpy.loadsave.autosave_thread_function = autosave_thread_function
+
+    Interface = renpy.display.core.Interface
+
+    # The engine draws an autosave's picture as large as the screen, copies it and scales it down.
+    def check_background_screenshot(self):
+        draw = renpy.display.draw
+        screen = renpy.config.screen_width, renpy.config.screen_height
+        scale = max(renpy.config.thumbnail_width / screen[0], renpy.config.thumbnail_height / screen[1])
+
+        if not self.bgscreenshot_needed or not draw.info.get("models") or scale >= draw.draw_per_virt:
+            return stock_background_screenshot(self)
+
+        size = tuple(round(i * scale) for i in screen)
+        smaller = dict(physical_size=size, physical_box=(0, 0) + size, drawable_size=size,
+            drawable_viewport=(0, 0) + size, draw_per_virt=scale)
+        former = { i : getattr(draw, i) for i in smaller }
+
+        try:
+            for name, value in smaller.items():
+                setattr(draw, name, value)
+            stock_background_screenshot(self)
+        finally:
+            for name, value in former.items():
+                setattr(draw, name, value)
+
+    stock_background_screenshot = wrap(Interface, [ "check_background_screenshot" ], check_background_screenshot)

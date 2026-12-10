@@ -4,6 +4,8 @@ define config.name = "Script test"
 define config.save_directory = "script-test"
 define config.screen_width = 640
 define config.screen_height = 360
+define config.thumbnail_width = 256
+define config.thumbnail_height = 144
 define config.developer = False
 define config.autosave_on_quit = False
 define config.has_autosave = False
@@ -76,6 +78,25 @@ init python:
         saves = renpy.list_saved_games("auto-")
         check("then it saves", [ i[0] for i in saves ] == [ "auto-1" ], saves)
         renpy.unlink_save("auto-1")
+
+    def check_autosave_picture():
+        interface, draw = renpy.game.interface, renpy.display.draw
+        fields = "physical_size", "physical_box", "drawable_size", "drawable_viewport", "draw_per_virt"
+        former = [ getattr(draw, i) for i in fields ]
+
+        def points(surf):
+            w, h = surf.get_size()
+            return [ surf.get_at((int(w * x), int(h * y)))[:3] for x in (.25, .75) for y in (.25, .75) ]
+
+        expected = points(draw.screenshot(interface.surftree))
+
+        interface.bgscreenshot_needed = True
+        interface.check_background_screenshot()
+        surf, interface.bgscreenshot_surface = interface.bgscreenshot_surface, None
+
+        check("an autosave's picture is drawn small", surf.get_size() == (256, 144), surf.get_size())
+        check("and shows the same", points(surf) == expected and len(set(expected)) == 4, (points(surf), expected))
+        check("the screen keeps its size", [ getattr(draw, i) for i in fields ] == former)
 
     def check_persistent():
         path = renpy.loadsave.location.active_locations()[0].persistent
@@ -157,6 +178,13 @@ init python:
 init 1999 python:
     script_objects = gc.get_freeze_count()
 
+screen quarters():
+    add Solid("#f00")
+    add Solid("#0f0") xpos .5
+    add Solid("#00f") ypos .5
+    add Solid("#fff") pos (.5, .5)
+    timer .2 action [ Function(check_autosave_picture), Return() ]
+
 screen say(who, what):
     text what id "what"
 
@@ -175,6 +203,7 @@ label start:
     $ check_startup()
     $ check_saves()
     $ check_autosave()
+    call screen quarters
     $ check_persistent()
     $ check_persistent_copy()
 
