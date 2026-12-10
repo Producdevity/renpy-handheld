@@ -143,6 +143,17 @@ init python:
         nested["list"].append(2)
         check("a nested list is copied too", result == { "list" : [ 1 ] }, result)
 
+    def check_rollback():
+        items = [ "item %d" % i for i in range(120) ]
+        former = renpy.revertable.RevertableList(items[:100])
+
+        for name, current in [ ("moved", items[20:]), ("changed", items[:50] + [ "new" ] + items[51:]), ("other", [ "x", "y" ] * 40) ]:
+            current = renpy.revertable.RevertableList(current)
+            compressed = current._compress(former)
+            check("a %s list is compressed" % name, isinstance(compressed, renpy.revertable.CompressedList))
+            current._rollback(compressed)
+            check("and rolls back", list(current) == items[:100], len(current))
+
     def next_language():
         current = LANGUAGES.index(_preferences.language)
         caption = "".join(renpy.get_widget("say", "what").text)
@@ -206,6 +217,7 @@ label start:
     call screen quarters
     $ check_persistent()
     $ check_persistent_copy()
+    $ check_rollback()
 
     # A loaded game repeats everything since the last checkpoint.
     $ renpy.checkpoint()

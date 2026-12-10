@@ -17,7 +17,8 @@ Each part can be used alone. The scripts go into the game's `game` folder.
 | `00handheld_renderer.rpy` | Turns the GPU on in PortMaster's runtime for Ren'Py 8.3.4, which draws in software otherwise. |
 | `00handheld_language.rpy` | Loads the translation scripts of the selected language only. |
 | `00handheld_startup.rpy` | Keeps the garbage collector away from the loaded script and screens, and shortens waits between threads. |
-| `00handheld_saves.rpy` | Saves in less time, and after a new choice is drawn instead of before. |
+| `00handheld_saves.rpy` | Saves in less time, and after a new choice or scene is drawn instead of before. Also draws an autosave's picture at its own size. |
+| `00handheld_rollback.rpy` | Records what rollback needs in less time, for each line of dialogue. |
 | `00handheld_controls.rpy` | Leaves the Menu button to the firmware, and adds a constant that games with motion controls need in console mode. |
 | `converter/` | Compresses the images of a game, re-encodes its movies at a lower resolution, and packs or splits archives. Runs on the device. |
 | `portmaster/` | First-launch setup and launcher functions for a PortMaster port. |
