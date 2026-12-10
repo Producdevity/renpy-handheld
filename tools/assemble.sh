@@ -4,6 +4,7 @@
 #
 #   game/        copy into a game's game/ directory
 #   converter/   converter, needs Python 3.6 or later
+#   portmaster/  setup script and launcher functions for a PortMaster port
 #   licenses/
 set -eu
 
@@ -14,7 +15,7 @@ OUT=$1; shift
 
 PKG="$OUT/game/renpy-handheld/renpy_handheld"
 DEPS="$ROOT/build/deps"
-rm -rf "$OUT/game" "$OUT/converter" "$OUT/licenses"
+rm -rf "$OUT/game" "$OUT/converter" "$OUT/portmaster" "$OUT/licenses"
 mkdir -p "$PKG/native" "$OUT/converter" "$OUT/licenses"
 
 cp "$ROOT"/runtime/00handheld_*.rpy "$OUT/game/"
@@ -26,6 +27,8 @@ for v in "$@"; do
 done
 
 cp "$ROOT/converter/rastc-convert.py" "$ROOT/converter/movies.py" "$ROOT/converter/rpa.py" "$ROOT/build/codec/aarch64/rastc-encode" "$OUT/converter/"
+
+cp -R "$ROOT/portmaster" "$OUT/"
 
 cp "$ROOT/LICENSE" "$OUT/licenses/LICENSE.renpy-handheld.txt"
 cp "$DEPS/astc-encoder/LICENSE.txt" "$OUT/licenses/LICENSE.astc-encoder.txt"

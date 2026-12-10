@@ -4,6 +4,7 @@ Converts the images of a Ren'Py game to ASTC, and its movies to a lower resoluti
 the result into new RPA archives.
 
 Sources are .rpa files and game directories; when a name occurs twice the later source wins.
+Archives inside a directory are skipped: name each one as a source.
 Images keep their names, so game scripts do not change. Files that no rule drops are packed
 unchanged. The conversion can be interrupted: running the same command again continues it.
 
@@ -128,6 +129,8 @@ def collect(sources):
             for root, dirs, files in os.walk(source):
                 dirs.sort()
                 for i in sorted(files):
+                    if i.lower().endswith(".rpa"):
+                        continue
                     path = os.path.join(root, i)
                     name = os.path.relpath(path, source).replace(os.sep, "/")
                     entries[name] = rpa.Entry(path, 0, os.path.getsize(path))

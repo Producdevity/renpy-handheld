@@ -1,41 +1,74 @@
 # renpy-handheld
 
-Runs Ren'Py games on handhelds with little memory and a slow processor. It works with unmodified
-games and engines. Each part can be used alone:
+Makes Ren'Py games run well on low-memory Linux handhelds. An add-on for PortMaster's Ren'Py
+runtimes: it works with unmodified games and engines. Tested with Ren'Py 8.0.3, 8.1.3 and 8.3.4
+on AArch64.
 
-- **Textures** (`runtime/renpy_handheld`, `native`): an add-on for a game's `game` folder. It teaches
-  the engine to load ASTC images, which go to the GPU as they are: no PNG decoding, no RGBA copy
-  in RAM, no premultiplication at run time. A 1920x1080 image takes 8.3 MB as RGBA and 0.9 MB as
-  ASTC 6x6. It also uploads movie frames with less work. Tested with Ren'Py 8.0.3, 8.1.3 and
-  8.3.4 on AArch64.
-- **Converter** (`converter`, `codec`): compresses the images of a game, re-encodes its movies at
-  a lower resolution, and packs or splits archives.
-- **Container** (`runtime/renpy_handheld/container.py`): the image file format between the two.
+## Parts
 
-## Use
+Each part can be used alone. The scripts go into the game's `game` folder.
+
+| Part | What it does |
+|--|--|
+| `00handheld_media.rpy`, `renpy-handheld/` | Loads images as ASTC. They go to the GPU as they are: no PNG decoding, no RGBA copy in RAM. A 1920x1080 image takes 0.9 MB instead of 8.3 MB. Also uploads movie frames with less work. |
+| `00handheld_language.rpy` | Loads the translation scripts of the selected language only. |
+| `00handheld_startup.rpy` | Keeps the garbage collector away from the loaded script, and shortens waits between threads. |
+| `00handheld_saves.rpy` | Shortens the pause of an autosave. |
+| `00handheld_controls.rpy` | Adds a constant that games with motion controls need in console mode. |
+| `converter/` | Compresses the images of a game, re-encodes its movies at a lower resolution, and packs or splits archives. Runs on the device. |
+| `portmaster/` | First-launch setup and launcher functions for a PortMaster port. |
+
+## Build
 
 ```sh
 tools/build-modules.sh 8.1.3 && tools/build-codec.sh && tools/build-ffmpeg.sh
 tools/assemble.sh out 8.1.3
 ```
 
-Docker is needed for the build. `out` then holds everything:
+Docker is needed for the build. `out` then holds everything.
 
-1. Copy `out/game/` into the game's `game` folder.
-2. Convert the game, on the device or on an AArch64 Linux computer:
+## Use in a port
+
+1. Copy `out/game/` into the port's `game` folder and leave out the scripts you do not want.
+2. Copy `out/converter/` and `out/portmaster/` next to it. Write a `profile.json` (see below) and
+   a `setup.conf`:
 
    ```sh
-   python3 out/converter/rastc-convert.py --profile profile.json --output new/game old/game/*.rpa
+   FREE_MB=1800
+   MOVE_FOLDERS=audio
    ```
 
-3. Start the game with the new archives in place of the old ones.
+3. In the launcher, run the setup with PortMaster's patcher until `game/.converted` exists, then
+   start the game:
 
-`tools/build-codec.sh host` builds an encoder for this computer. Pass it with `--encoder`.
+   ```sh
+   export PATCHER_FILE="$GAMEDIR/portmaster/setup.sh"
+
+   source "$GAMEDIR/portmaster/renpy.sh"
+   export RENPY_HANDHELD_LANGUAGE="$GAMEDIR/conf/language"
+   renpy_mount renpy_8.1.3
+   renpy_run
+   renpy_unmount
+   ```
+
+| Variable | Effect |
+|--|--|
+| `RENPY_HANDHELD_LANGUAGE` | File that keeps the selected language. Before Ren'Py 8.3, `00handheld_language.rpy` needs it, and the game ends with status 85 to be started again in another language. `renpy_run` does that. |
+| `RENPY_HANDHELD_GPU=0` | Decodes images in software and leaves movies to the engine, for comparisons. |
+| `RENPY_HANDHELD_LOG=1` | Logs every image and how it was loaded. |
+
+## Convert a game by hand
+
+```sh
+python3 out/converter/rastc-convert.py --profile profile.json --output new/game old/game/*.rpa
+```
+
+This runs on the device or on an AArch64 Linux computer. `tools/build-codec.sh host` builds an
+encoder for this computer; pass it with `--encoder`. Start the game with the new archives in
+place of the old ones.
 
 An interrupted conversion continues when the same command runs again. New archives are at most
 2 GB, so they fit on FAT32 cards. `--repack` splits an archive without converting anything.
-
-## Profile
 
 ```json
 { "defaults": { "block": "6x6", "quality": "fastest", "scale": 0.5 },
@@ -61,7 +94,7 @@ Measured on 40 images of a 1080p game, at the size a 640x360 picture shows them:
 | 0.5 | 6x6 | 6.1 MB | 39.0 dB |
 | 0.5 | 8x8 | 3.5 MB | 37.2 dB |
 
-## How it works
+## How images and movies work
 
 A converted image keeps its name, so scripts do not change. When the engine asks its image
 cache for a texture, the runtime reads the container, uploads each mipmap level with
@@ -76,17 +109,10 @@ Everything else takes the stock path: ordinary images, dynamic textures, render 
 GPU has no ASTC support, or the engine needs pixels (for `im.` manipulators and similar),
 the container is decoded in software.
 
-| Variable | Effect |
-|--|--|
-| `RENPY_HANDHELD_GPU=0` | decode in software, even if the GPU supports ASTC |
-| `RENPY_HANDHELD_LOG=1` | log every image and how it was loaded |
-
-## Another Ren'Py version
+## Development
 
 The native module uses the engine's internal types, so every release needs its own build. Add
 `versions/<version>.env`, run `tools/build-modules.sh <version>` and then the engine tests.
-
-## Tests
 
 ```sh
 tools/build-codec.sh host
@@ -94,11 +120,13 @@ python3 -m unittest discover -s tests/unit
 tests/engine/run.sh 8.0.3 8.1.3 8.3.4
 ```
 
-The engine tests run official Ren'Py builds in Docker, draw the same scenes from PNG and from
-ASTC, and compare the pixels, with and without hardware decoding.
+The engine tests run official Ren'Py builds in Docker. They draw the same scenes from PNG and from
+ASTC and compare the pixels, and they check each script, including a language change with restart.
 
 `tools/probe/zz_play_probe.rpy` plays any Ren'Py game unattended and reports frame times, memory
 and the cause of slow frames.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for what belongs here.
 
 ## Licence
 
