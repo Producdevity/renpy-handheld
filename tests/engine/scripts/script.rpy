@@ -14,13 +14,21 @@ default persistent.selected = None
 init python:
     import gc
     import os
+    import shutil
     import sys
+    import traceback
 
     LANGUAGES = [ None, "spanish", "french" ]
     CAPTIONS = [ "Hello.", "Hola.", "Bonjour." ]
 
     def check(name, ok, detail=""):
         print("%s %s %s" % ("ok  " if ok else "FAIL", name, detail))
+
+    def stop(*args):
+        traceback.print_exc()
+        os._exit(1)
+
+    config.exception_handler = stop
 
     def loaded(language):
         return ("greeting", language) in renpy.game.script.translator.language_translates
@@ -33,7 +41,17 @@ init python:
         check("the Menu button does nothing in the game", not config.pad_bindings["pad_guide_press"])
 
     def check_saves():
-        check("saves use one folder", len(renpy.loadsave.location.active_locations()) == 1)
+        first, second = renpy.loadsave.location.active_locations()[:2]
+
+        renpy.save("1-1", "new")
+        check("a save goes to one folder", first.mtime("1-1") and not second.mtime("1-1"))
+
+        shutil.move(first.filename("1-1"), second.filename("1-1"))
+        renpy.loadsave.location.scan()
+        check("saves in the other folder are found", renpy.list_saved_games("1-1"))
+
+        renpy.unlink_save("1-1")
+        check("and can be deleted", not os.path.exists(second.filename("1-1")))
 
         for i in ("3", "2", "1"):
             renpy.save("auto-" + i, "save " + i)
