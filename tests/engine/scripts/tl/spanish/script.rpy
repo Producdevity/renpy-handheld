@@ -1,0 +1,2 @@
+translate spanish greeting:
+    "Hola."

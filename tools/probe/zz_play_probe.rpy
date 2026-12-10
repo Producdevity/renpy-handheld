@@ -217,4 +217,4 @@ init 1999 python hide:
             config.label_overrides["start"] = first_label
 
         exec(os.environ.get("PLAY_PROBE_EXEC", ""), renpy.store.__dict__)
-        write("start", renpy.version(), os.environ.get("RENPY_ASTC", ""))
+        write("start", renpy.version(), os.environ.get("RENPY_HANDHELD_GPU", ""))

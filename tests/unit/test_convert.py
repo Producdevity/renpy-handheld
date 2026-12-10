@@ -11,7 +11,7 @@ import unittest
 import support
 import movies
 import rpa
-from renpy_astc import codec, container
+from renpy_handheld import codec, container
 
 
 def gradient(x, y):

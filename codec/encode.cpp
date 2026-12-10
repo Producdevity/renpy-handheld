@@ -1,4 +1,4 @@
-// Encodes image files into renpy-astc containers (see runtime/renpy_astc/container.py).
+// Encodes image files into renpy-handheld containers (see runtime/renpy_handheld/container.py).
 //
 // Reads one job per line from stdin, tab separated:
 //   id path offset length block quality scale mipmaps expand divisor max_texture min_pixels

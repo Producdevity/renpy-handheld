@@ -10,7 +10,7 @@
 | [FFmpeg](https://ffmpeg.org) | `converter/ffmpeg` | LGPL 2.1 or later |
 | [libvpx](https://chromium.googlesource.com/webm/libvpx) | `converter/ffmpeg` | BSD 3-Clause |
 
-`_renpy_astc.so` is compiled against the headers of
+`_renpy_handheld.so` is compiled against the headers of
 [Ren'Py](https://www.renpy.org/doc/html/license.html) (MIT) and
 [pygame_sdl2](https://github.com/renpy/pygame_sdl2) (LGPL 2.1 or later). Neither is included.
 

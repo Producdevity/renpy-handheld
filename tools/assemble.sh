@@ -12,22 +12,22 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=$1; shift
 [ "$#" -gt 0 ] || set -- 8.0.3 8.1.3 8.3.4
 
-PKG="$OUT/game/renpy-astc/renpy_astc"
+PKG="$OUT/game/renpy-handheld/renpy_handheld"
 DEPS="$ROOT/build/deps"
 rm -rf "$OUT/game" "$OUT/converter" "$OUT/licenses"
 mkdir -p "$PKG/native" "$OUT/converter" "$OUT/licenses"
 
-cp "$ROOT/runtime/00renpy_astc.rpy" "$OUT/game/"
-cp "$ROOT"/runtime/renpy_astc/*.py "$PKG/"
+cp "$ROOT"/runtime/00handheld_*.rpy "$OUT/game/"
+cp "$ROOT"/runtime/renpy_handheld/*.py "$PKG/"
 cp "$ROOT/build/codec/aarch64/librastcdec.so" "$PKG/native/"
 for v in "$@"; do
     mkdir -p "$PKG/native/$v"
-    cp "$ROOT/build/$v/out/_renpy_astc.so" "$PKG/native/$v/"
+    cp "$ROOT/build/$v/out/_renpy_handheld.so" "$PKG/native/$v/"
 done
 
 cp "$ROOT/converter/rastc-convert.py" "$ROOT/converter/movies.py" "$ROOT/converter/rpa.py" "$ROOT/build/codec/aarch64/rastc-encode" "$OUT/converter/"
 
-cp "$ROOT/LICENSE" "$OUT/licenses/LICENSE.renpy-astc.txt"
+cp "$ROOT/LICENSE" "$OUT/licenses/LICENSE.renpy-handheld.txt"
 cp "$DEPS/astc-encoder/LICENSE.txt" "$OUT/licenses/LICENSE.astc-encoder.txt"
 cp "$DEPS/stb/LICENSE" "$OUT/licenses/LICENSE.stb.txt"
 cp "$ROOT/build/codec/LICENSE.libwebp.txt" "$OUT/licenses/"

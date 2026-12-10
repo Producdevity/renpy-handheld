@@ -5,7 +5,7 @@ Software decoding, used when the GPU cannot sample ASTC or the engine needs an i
 import ctypes
 import os
 
-from renpy_astc import container
+from renpy_handheld import container
 
 _library = None
 
@@ -15,7 +15,7 @@ def library():
 
     if _library is None:
         here = os.path.dirname(os.path.abspath(__file__))
-        _library = ctypes.CDLL(os.environ.get("RENPY_ASTC_CODEC", os.path.join(here, "native", "librastcdec.so")))
+        _library = ctypes.CDLL(os.environ.get("RENPY_HANDHELD_CODEC", os.path.join(here, "native", "librastcdec.so")))
         _library.rastc_decode.argtypes = [
             ctypes.c_char_p, ctypes.c_size_t,
             ctypes.c_uint, ctypes.c_uint, ctypes.c_uint, ctypes.c_uint,

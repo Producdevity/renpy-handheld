@@ -19,7 +19,7 @@ case "$PLATFORM" in
     host)
         make -C "$ROOT/codec" -j4 OUT="$ROOT/build/codec/host" ;;
     aarch64)
-        IMAGE=renpy-astc-build:cython-$CYTHON_VERSION
+        IMAGE=renpy-handheld-build:cython-$CYTHON_VERSION
         docker build -q -t "$IMAGE" --build-arg CYTHON_VERSION="$CYTHON_VERSION" "$ROOT/docker" >/dev/null
         docker run --rm --platform linux/arm64 -u "$(id -u):$(id -g)" -v "$ROOT:/work" "$IMAGE" \
             make -C /work/codec -j4 OUT=/work/build/codec/aarch64 \

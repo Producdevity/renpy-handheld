@@ -83,16 +83,15 @@ init python:
         return surf.get_size(), ctypes.string_at(surf._pixels_address, surf.get_pitch() * surf.get_height())
 
     def run_tests():
-        from renpy_astc import engine
+        from renpy_handheld import gpu, textures
 
-        hardware = os.environ.get("RENPY_ASTC") != "0"
+        hardware = os.environ.get("RENPY_HANDHELD_GPU") != "0"
         capture(Null())
-        textures = renpy.display.draw.texture_loader
 
         for name, image, make, limit in CASES:
-            gpu, decoded = engine.stats["gpu"], engine.stats["decoded"]
+            uploaded, decoded = textures.stats["gpu"], textures.stats["decoded"]
             size, expected = capture(make("png/" + image))
-            check(name + ": reference is not converted", (gpu, decoded) == (engine.stats["gpu"], engine.stats["decoded"]))
+            check(name + ": reference is not converted", (uploaded, decoded) == (textures.stats["gpu"], textures.stats["decoded"]))
 
             renpy.free_memory()
             size2, actual = capture(make("astc/" + image))
@@ -101,14 +100,13 @@ init python:
             check(name, size == size2 and difference <= limit, "mean %.2f worst %d" % (difference, worst))
 
             uses_gpu = hardware and name not in ("image manipulator", "no bounds")
-            check(name + ": path", (engine.stats["gpu"] > gpu) == uses_gpu and (engine.stats["decoded"] > decoded) != uses_gpu)
+            check(name + ": path", (textures.stats["gpu"] > uploaded) == uses_gpu and (textures.stats["decoded"] > decoded) != uses_gpu)
             renpy.free_memory()
 
-        from renpy_astc import movie
         movies = [ ]
-        native = movie.native
+        native = gpu.module
         for i in ("images/png", "astc"):
-            movie.native = native if i == "astc" else None
+            gpu.module = native if i == "astc" else None
             renpy.scene()
             renpy.show("bg", what=Solid("#357"), tag="bg")
             renpy.show("movie", what=Movie(play=i + "/mask.webm", side_mask=True), tag="movie", at_list=[ Transform(anchor=(0, 0), pos=(10, 10)) ])
@@ -139,7 +137,7 @@ init python:
             after = renpy.get_texture_size()
             check("textures are released", after[0] <= before[0], "%s to %s" % (before, after))
 
-        print("renderer: %s, gpu images: %d, decoded: %d" % (renpy.get_renderer_info()["renderer"], engine.stats["gpu"], engine.stats["decoded"]))
+        print("renderer: %s, gpu images: %d, decoded: %d" % (renpy.get_renderer_info()["renderer"], textures.stats["gpu"], textures.stats["decoded"]))
         print("RESULT %s" % ("FAIL " + ", ".join(failures) if failures else "OK"))
 
 label main_menu:

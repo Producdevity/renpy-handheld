@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 CODEC = os.environ.get("RASTC_BUILD", os.path.join(ROOT, "build", "codec", "host"))
 
 sys.path[:0] = [ os.path.join(ROOT, "converter"), os.path.join(ROOT, "runtime") ]
-os.environ["RENPY_ASTC_CODEC"] = os.path.join(CODEC, "librastcdec.so")
+os.environ["RENPY_HANDHELD_CODEC"] = os.path.join(CODEC, "librastcdec.so")
 
 ENCODER = os.path.join(CODEC, "rastc-encode")
 CONVERTER = os.path.join(ROOT, "converter", "rastc-convert.py")

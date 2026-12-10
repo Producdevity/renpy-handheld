@@ -12,7 +12,7 @@ mkdir -p "$DEPS" "$ROOT/build/ffmpeg"
 fetch "$DEPS/ffmpeg" https://github.com/FFmpeg/FFmpeg.git "$FFMPEG_COMMIT"
 fetch "$DEPS/libvpx" https://chromium.googlesource.com/webm/libvpx "$LIBVPX_COMMIT"
 
-IMAGE=renpy-astc-build:cython-$CYTHON_VERSION
+IMAGE=renpy-handheld-build:cython-$CYTHON_VERSION
 docker build -q -t "$IMAGE" --build-arg CYTHON_VERSION="$CYTHON_VERSION" "$ROOT/docker" >/dev/null
 docker run --rm --platform linux/arm64 -u "$(id -u):$(id -g)" -v "$ROOT:/work" "$IMAGE" sh -eu -c '
     JOBS=$(nproc)

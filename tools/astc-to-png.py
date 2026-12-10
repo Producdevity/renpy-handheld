@@ -13,10 +13,10 @@ import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ os.path.join(ROOT, "converter"), os.path.join(ROOT, "runtime") ]
-os.environ.setdefault("RENPY_ASTC_CODEC", os.path.join(ROOT, "build", "codec", "host", "librastcdec.so"))
+os.environ.setdefault("RENPY_HANDHELD_CODEC", os.path.join(ROOT, "build", "codec", "host", "librastcdec.so"))
 
 import rpa # noqa: E402
-from renpy_astc import codec, container # noqa: E402
+from renpy_handheld import codec, container # noqa: E402
 
 
 def write_png(path, w, h, rgba):

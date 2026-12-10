@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs inside the build image. Expects /work/src/{renpy,pygame_sdl2}, writes /work/out/_renpy_astc.so.
+# Runs inside the build image. Expects /work/src/{renpy,pygame_sdl2}, writes /work/out/_renpy_handheld.so.
 set -eu
 
 SRC=/work/src
@@ -17,8 +17,8 @@ done
 cp pygame_sdl2/pygame_sdl2.h "$GEN/include/pygame_sdl2/"
 
 cd "$SRC/renpy/module"
-cython -Iinclude -I.. --3str -X profile=False /toolkit/native/_renpy_astc.pyx -o "$GEN/_renpy_astc.c"
+cython -Iinclude -I.. --3str -X profile=False /toolkit/native/_renpy_handheld.pyx -o "$GEN/_renpy_handheld.c"
 # Python symbols come from the host process, so libpython is not linked.
 cc -shared -fPIC -O2 -fno-strict-aliasing -DNDEBUG -s \
     -I"$PYINC" -I"$GEN/include" -I. -Iinclude $(sdl2-config --cflags) \
-    "$GEN/_renpy_astc.c" -o "$OUT/_renpy_astc.so"
+    "$GEN/_renpy_handheld.c" -o "$OUT/_renpy_handheld.so"

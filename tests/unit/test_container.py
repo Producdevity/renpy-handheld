@@ -1,7 +1,7 @@
 import unittest
 
 import support # noqa: F401
-from renpy_astc import container
+from renpy_handheld import container
 
 
 def build(tiles=1, length=16):

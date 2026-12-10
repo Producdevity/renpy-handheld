@@ -1,24 +1,18 @@
 """
-Makes Ren'Py upload ASTC containers straight to the GPU.
+Uploads ASTC containers straight to the GPU.
 
 install() wraps two engine entry points. im.Cache.get creates the cache entry for a converted
 image without decoding it, and pgrender.load_image decodes a container wherever the engine needs
 pixels. Every other image takes the stock path.
-
-Environment: RENPY_ASTC=0 forces the software decoder, RENPY_ASTC_LOG=1 logs each upload.
 """
 
-import importlib.machinery
-import importlib.util
-import os
-import sys
 import threading
 
 import renpy
 
-from renpy_astc import __version__, codec, container, movie
+from renpy_handheld import codec, container, gpu
+from renpy_handheld.patch import log, log_image, wrap
 
-_native = None
 _draw = None
 _blocks = frozenset()
 _max_size = 0
@@ -33,28 +27,8 @@ _stock_image_size = None
 stats = { "gpu" : 0, "gpu_bytes" : 0, "decoded" : 0 }
 
 
-def log(*args):
-    print("renpy-astc:", *args)
-    sys.stdout.flush()
-
-
-def _load_native():
-    version = ".".join(str(i) for i in renpy.version_tuple[:3])
-    filename = os.path.join(os.path.dirname(os.path.abspath(__file__)), "native", version, "_renpy_astc.so")
-
-    if not os.path.exists(filename):
-        log("no GPU module for Ren'Py", version)
-        return None
-
-    loader = importlib.machinery.ExtensionFileLoader("_renpy_astc", filename)
-    spec = importlib.util.spec_from_file_location("_renpy_astc", filename, loader=loader)
-    module = importlib.util.module_from_spec(spec)
-    loader.exec_module(module)
-    return module
-
-
 def _open(filename):
-    if "directory" in renpy.loader.load.__code__.co_varnames:
+    if renpy.version_tuple >= (8, 1):
         return renpy.loader.load(filename, directory="images")
     return renpy.loader.load(filename)
 
@@ -75,9 +49,9 @@ def _capabilities_known():
 
         _blocks = frozenset()
 
-        if _native and os.environ.get("RENPY_ASTC") != "0" and hasattr(draw, "texture_loader"):
-            _blocks = frozenset(_native.supported_blocks())
-            _max_size = _native.max_texture_size()
+        if gpu.module and hasattr(draw, "texture_loader"):
+            _blocks = frozenset(gpu.module.supported_blocks())
+            _max_size = gpu.module.max_texture_size()
 
         log("GPU formats:", " ".join("%dx%d" % b for b in sorted(_blocks)) or "none, decoding in software")
         _draw = draw
@@ -112,7 +86,7 @@ def _make_texture(c):
     draw = renpy.display.draw
     _x, _y, w, h = c.bounds
 
-    textures = [ _native.CompressedTexture(t.rect[2:], draw, t.data, t.size, c.block, t.levels, t.uv) for t in c.tiles ]
+    textures = [ gpu.module.CompressedTexture(t.rect[2:], draw, t.data, t.size, c.block, t.levels, t.uv) for t in c.tiles ]
 
     if len(textures) == 1:
         return textures[0]
@@ -149,8 +123,7 @@ def _load_entry(cache, image):
 
     stats["gpu"] += 1
     stats["gpu_bytes"] += c.data_size
-    if os.environ.get("RENPY_ASTC_LOG") == "1":
-        log("gpu", filename, c.size, c.bounds, "%dx%d" % c.block, c.data_size)
+    log_image("gpu", filename, c.size, c.bounds, "%dx%d" % c.block, c.data_size)
 
     return entry
 
@@ -179,8 +152,7 @@ def _cache_get(self, image, predict=False, texture=False, render=False):
             except Exception as e:
                 # The stock path reports missing and damaged files in the engine's own way.
                 entry = None
-                if os.environ.get("RENPY_ASTC_LOG") == "1":
-                    log("falling back for", image.filename, repr(e))
+                log_image("falling back for", image.filename, repr(e))
 
             if entry is not None:
                 _store_entry(self, entry)
@@ -193,8 +165,7 @@ def _load_image(f, filename, *args, **kwargs):
         return _stock_load_image(f, filename, *args, **kwargs)
 
     stats["decoded"] += 1
-    if os.environ.get("RENPY_ASTC_LOG") == "1":
-        log("decoded", filename)
+    log_image("decoded", filename)
 
     return codec.decode_surface(container.parse(f.read()))
 
@@ -212,34 +183,9 @@ def _image_size(im):
     return _stock_image_size(im)
 
 
-def _wrap(owner, names, replacement):
-    """
-    Replaces functions and returns the stock one. Ren'Py's reload imports this module again but
-    keeps the patched classes, so the stock function is kept on the replacement.
-    """
-
-    current = getattr(owner, names[0])
-    stock = getattr(current, "_renpy_astc_stock", current)
-    replacement._renpy_astc_stock = stock
-
-    for i in names:
-        setattr(owner, i, replacement)
-
-    return stock
-
-
 def install():
-    global _native, _stock_get, _stock_load_image, _stock_image_size
+    global _stock_get, _stock_load_image, _stock_image_size
 
-    if _stock_get is None:
-        try:
-            _native = _load_native()
-        except Exception as e:
-            log("the GPU module did not load:", repr(e))
-
-        log(__version__, "installed for Ren'Py", renpy.version_only)
-
-    _stock_get = _wrap(renpy.display.im.Cache, [ "get" ], _cache_get)
-    _stock_load_image = _wrap(renpy.display.pgrender, [ "load_image", "load_image_unscaled" ], _load_image)
-    _stock_image_size = _wrap(renpy.exports, [ "image_size" ], _image_size)
-    movie.install(_wrap, _native if os.environ.get("RENPY_ASTC") != "0" else None)
+    _stock_get = wrap(renpy.display.im.Cache, [ "get" ], _cache_get)
+    _stock_load_image = wrap(renpy.display.pgrender, [ "load_image", "load_image_unscaled" ], _load_image)
+    _stock_image_size = wrap(renpy.exports, [ "image_size" ], _image_size)

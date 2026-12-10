@@ -14,7 +14,7 @@ PINS="$ROOT/versions/$VERSION.env"
 RENPY_GIT=${RENPY_GIT:-https://github.com/renpy/renpy.git}
 PYGAME_SDL2_GIT=${PYGAME_SDL2_GIT:-https://github.com/renpy/pygame_sdl2.git}
 BUILD_DIR=${BUILD_DIR:-$ROOT/build/$VERSION}
-IMAGE=renpy-astc-build:cython-$CYTHON_VERSION
+IMAGE=renpy-handheld-build:cython-$CYTHON_VERSION
 
 fetch() {
     dest=$1 url=$2 tag=$3

@@ -1,4 +1,4 @@
-# GPU side of renpy-astc: GLTextures that hold ASTC blocks or a movie frame.
+# GPU side of renpy-handheld: GLTextures that hold ASTC blocks or a movie frame.
 # Built once per Ren'Py release, because it extends the engine's extension types.
 
 from cpython.bytes cimport PyBytes_AS_STRING, PyBytes_FromStringAndSize
