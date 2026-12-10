@@ -1,13 +1,14 @@
 #!/bin/bash
-# Converts gamefiles/ into game/. PortMaster's patcher runs this and shows its output.
+# Converts gamefiles/ into game/, both in the folder above this one. PortMaster's patcher runs
+# this and shows its output.
 #
-# setup.conf, next to this script, sets
+# In the same folder, setup.conf sets
 #   FREE_MB       space that the converted files need, in MB
 #   MOVE_FOLDERS  folders of the game to move into game/ as they are, separated by spaces
 # and profile.json says how to convert the rest.
 set -eu
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 exec > >(tee setup.log) 2>&1
 
 port=$(basename "$PWD")

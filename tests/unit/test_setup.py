@@ -20,7 +20,7 @@ class SetupTest(unittest.TestCase):
         self.port = os.path.join(self.tmp.name, PORT)
         shutil.copytree(os.path.join(support.ROOT, "converter"), os.path.join(self.port, "converter"))
         shutil.copy(support.ENCODER, os.path.join(self.port, "converter"))
-        shutil.copy(os.path.join(support.ROOT, "portmaster", "setup.sh"), self.port)
+        shutil.copytree(os.path.join(support.ROOT, "portmaster"), os.path.join(self.port, "portmaster"))
         os.mkdir(os.path.join(self.port, "game"))
         self.write("setup.conf", b"FREE_MB=1\nMOVE_FOLDERS=audio\n")
         self.write("profile.json", b"{ \"defaults\": { \"min_pixels\": 0 } }")
@@ -32,7 +32,7 @@ class SetupTest(unittest.TestCase):
         return os.path.exists(os.path.join(self.port, name))
 
     def setup(self):
-        p = subprocess.run([ os.path.join(self.port, "setup.sh") ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+        p = subprocess.run([ os.path.join(self.port, "portmaster", "setup.sh") ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
         self.assertEqual(p.returncode != 0, "Patching process failed!" in p.stdout, p.stdout)
         self.assertEqual(p.returncode == 0, self.exists("game/.converted"), p.stdout)
         return p.returncode, p.stdout
