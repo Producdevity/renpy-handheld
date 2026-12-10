@@ -30,6 +30,8 @@ done
 cp "$ROOT/converter/rastc-convert.py" "$ROOT/converter/movies.py" "$ROOT/converter/rpa.py" "$ROOT/build/codec/aarch64/rastc-encode" "$OUT/converter/"
 
 cp -R "$ROOT/portmaster" "$OUT/"
+mkdir "$OUT/portmaster/libs.aarch64"
+cp "$ROOT/build/$1/out/libGL.so.1" "$OUT/portmaster/libs.aarch64/"
 
 cp "$ROOT/LICENSE" "$OUT/licenses/LICENSE.renpy-handheld.txt"
 cp "$DEPS/astc-encoder/LICENSE.txt" "$OUT/licenses/LICENSE.astc-encoder.txt"

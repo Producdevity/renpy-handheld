@@ -1,5 +1,6 @@
 #!/bin/sh
-# Runs inside the build image. Expects /work/src/{renpy,pygame_sdl2}, writes /work/out/_renpy_handheld.so.
+# Runs inside the build image. Expects /work/src/{renpy,pygame_sdl2}, writes
+# /work/out/_renpy_handheld.so and /work/out/libGL.so.1.
 set -eu
 
 SRC=/work/src
@@ -22,3 +23,7 @@ cython -Iinclude -I.. --3str -X profile=False /toolkit/native/_renpy_handheld.py
 cc -shared -fPIC -O2 -fno-strict-aliasing -DNDEBUG -s \
     -I"$PYINC" -I"$GEN/include" -I. -Iinclude $(sdl2-config --cflags) \
     "$GEN/_renpy_handheld.c" -o "$OUT/_renpy_handheld.so"
+
+# librenpython.so is linked to libGL.so.1 but takes no symbols from it. Firmware with only GLES
+# lacks that file, so this empty one lets the engine start.
+cc -shared -nostdlib -s -Wl,-soname,libGL.so.1 -x c /dev/null -o "$OUT/libGL.so.1"

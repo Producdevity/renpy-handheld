@@ -64,6 +64,12 @@ class LauncherTest(unittest.TestCase):
         self.program("port/renpy/startRENPY", b'echo "$MALLOC_MMAP_THRESHOLD_ $MALLOC_TRIM_THRESHOLD_ $MALLOC_ARENA_MAX"\n')
         self.assertEqual(self.run_script("renpy_run").stdout, "262144 1048576 2\n")
 
+    def test_library_folder_comes_last(self):
+        self.program("port/renpy/startRENPY", b'echo "$LD_LIBRARY_PATH"\n')
+        for before, after in (("unset LD_LIBRARY_PATH", ""), ("LD_LIBRARY_PATH=/firmware", "/firmware:")):
+            out = self.run_script(before + "; renpy_run").stdout.replace(self.tmp.name, "")
+            self.assertEqual(out, after + "/port/portmaster/libs.aarch64\n")
+
 
 if __name__ == "__main__":
     unittest.main()

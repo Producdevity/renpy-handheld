@@ -38,6 +38,9 @@ renpy_run() {
   # Without these, glibc keeps the memory of finished movies: 150 MB after one scene on an RG35XX-H.
   export MALLOC_MMAP_THRESHOLD_=262144 MALLOC_TRIM_THRESHOLD_=1048576 MALLOC_ARENA_MAX=2
 
+  # An empty libGL.so.1, for firmware that only has GLES. It comes last, after the firmware's own.
+  export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+$LD_LIBRARY_PATH:}$GAMEDIR/portmaster/libs.aarch64"
+
   while [ "$status" -eq 85 ]; do
     "$renpydir/startRENPY"
     status=$?

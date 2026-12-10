@@ -51,6 +51,9 @@ Docker is needed for the build. `out` then holds everything.
    renpy_unmount
    ```
 
+   Set `RENPY_RENDERER=gles2` on firmware without desktop OpenGL. Ren'Py is linked to `libGL.so.1`
+   even then, so `renpy_run` adds an empty one after the firmware's own libraries.
+
 | Variable | Effect |
 |--|--|
 | `RENPY_HANDHELD_LANGUAGE` | File that keeps the selected language. Before Ren'Py 8.3, `00handheld_language.rpy` needs it, and the game ends with status 85 to be started again in another language. `renpy_run` does that. |
