@@ -138,6 +138,19 @@ def _store_entry(cache, entry):
             cache.cache_size += entry.size() - (old.size() if old is not None else 0)
 
 
+def _load_alone(cache, image):
+    """
+    Loads an ordinary image as a prediction, because Ren'Py 8.1 and later otherwise upload every
+    texture that is waiting, with all that the preload thread has ready, before the frame is drawn.
+    """
+
+    try:
+        _stock_get(cache, image, predict=True, texture=True)
+    except Exception:
+        # The stock path loads it again and reports the error.
+        pass
+
+
 def _cache_get(self, image, predict=False, texture=False, render=False):
     if (texture or render) and type(image) is renpy.display.im.Image and image.cache and renpy.display.draw:
         if not _capabilities_known():
@@ -156,6 +169,8 @@ def _cache_get(self, image, predict=False, texture=False, render=False):
 
             if entry is not None:
                 _store_entry(self, entry)
+            elif not predict and threading.current_thread() is threading.main_thread():
+                _load_alone(self, image)
 
     return _stock_get(self, image, predict=predict, texture=texture, render=render)
 

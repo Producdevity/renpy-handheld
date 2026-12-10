@@ -69,6 +69,26 @@ init python:
         ("frame", "opaque.png", lambda i: Frame(i, 20, 20, xysize=(600, 200)), 2),
     ]
 
+    evaluated = [ ]
+
+    def later(name):
+        evaluated.append(name)
+        return name
+
+    class FirstFrame(renpy.Displayable):
+        """Records whether `image` is loaded when the first frame is drawn."""
+
+        loaded = None
+
+        def __init__(self, image):
+            super(FirstFrame, self).__init__()
+            self.image = renpy.displayable(image)
+
+        def render(self, w, h, st, at):
+            if self.loaded is None:
+                self.loaded = self.image in renpy.display.im.cache.cache
+            return renpy.Render(w, h)
+
     failures = [ ]
 
     def check(name, ok, detail=""):
@@ -118,6 +138,51 @@ init python:
 
         check("drawing does not wait for a movie to start", name == "astc/mask.webm" and duration < .5, "%s %.2f" % (name, duration))
 
+    renpy.music.register_channel("mask", "movie", loop=True, stop_on_mute=False, movie=True)
+
+    def check_first_frame():
+        Channel = renpy.audio.audio.Channel
+        ready, read = Channel.video_ready, Channel.read_video
+        started, reads = { "movie" }, [ ]
+
+        Channel.video_ready = lambda self: self.name in started
+        Channel.read_video = lambda self: reads.append(self.name)
+        renpy.music.play("astc/mask.webm", channel="movie")
+
+        try:
+            renpy.display.video.get_movie_texture("movie", "mask")
+            waited = list(reads)
+            started.add("mask")
+            renpy.display.video.get_movie_texture("movie", "mask")
+        finally:
+            Channel.video_ready, Channel.read_video = ready, read
+            renpy.music.stop(channel="movie")
+
+        check("a movie is read once it and its mask have started", waited == [ ] and sorted(reads) == [ "mask", "movie" ], "%s %s" % (waited, reads))
+
+    def check_prediction():
+        renpy.free_memory()
+        cache = renpy.display.im.cache
+        image = renpy.displayable("astc/opaque.png")
+        first = FirstFrame("astc/opaque.png")
+
+        renpy.scene()
+        renpy.show("animation")
+        renpy.show("first", what=first)
+        renpy.pause(.5, hard=True)
+        check("the first frame loads only what it draws", first.loaded is False)
+        check("the rest is loaded after it", image in cache.cache)
+
+        count = len(evaluated)
+        renpy.pause(.2, hard=True)
+        check("an animation is predicted once", count > 0 and len(evaluated) == count, "%d %d" % (count, len(evaluated)))
+        check("and its images stay in the cache", cache.cache[image].time == cache.time)
+
+        renpy.free_memory()
+        cache.get(renpy.displayable("astc/opaque.png"), predict=True, texture=True)
+        cache.get(renpy.displayable("astc/kept.png"), texture=True)
+        check("drawing an image does not upload the others", renpy.display.draw.ready_one_texture())
+
     def run_tests():
         from renpy_handheld import gpu, textures
 
@@ -155,6 +220,8 @@ init python:
         check("movie", difference <= 0.5 and all(len(set(i[::4])) > 20 for i in movies), "mean %.2f" % difference)
 
         check_movie_start()
+        check_first_frame()
+        check_prediction()
 
         check("image size", renpy.image_size("astc/alpha.png") == (400, 300) == renpy.image_size("png/alpha.png"))
 
@@ -180,6 +247,11 @@ init python:
         check("the GPU renderer is used", renpy.get_renderer_info()["renderer"] == os.environ["RENPY_RENDERER"])
         print("renderer: %s, gpu images: %d, decoded: %d" % (renpy.get_renderer_info()["renderer"], textures.stats["gpu"], textures.stats["decoded"]))
         print("RESULT %s" % ("FAIL " + ", ".join(failures) if failures else "OK"))
+
+image animation:
+    "astc/alpha.png"
+    pause 60
+    later("astc/opaque.png")
 
 label main_menu:
     return

@@ -13,10 +13,10 @@ Each part can be used alone. The scripts go into the game's `game` folder.
 
 | Part | What it does |
 |--|--|
-| `00handheld_media.rpy`, `renpy-handheld/` | Loads images as ASTC. They go to the GPU as they are: no PNG decoding, no RGBA copy in RAM. A 1920x1080 image takes 0.9 MB instead of 8.3 MB. Also uploads movie frames with less work. |
+| `00handheld_media.rpy`, `renpy-handheld/` | Loads images as ASTC. They go to the GPU as they are: no PNG decoding, no RGBA copy in RAM. A 1920x1080 image takes 0.9 MB instead of 8.3 MB. Also uploads movie frames with less work, and draws a new scene before it loads the images for later. |
 | `00handheld_renderer.rpy` | Turns the GPU on in PortMaster's runtime for Ren'Py 8.3.4, which draws in software otherwise. |
 | `00handheld_language.rpy` | Loads the translation scripts of the selected language only. |
-| `00handheld_startup.rpy` | Keeps the garbage collector away from the loaded script, and shortens waits between threads. |
+| `00handheld_startup.rpy` | Keeps the garbage collector away from the loaded script and screens, and shortens waits between threads. |
 | `00handheld_saves.rpy` | Saves in less time, and after a new choice is drawn instead of before. |
 | `00handheld_controls.rpy` | Leaves the Menu button to the firmware, and adds a constant that games with motion controls need in console mode. |
 | `converter/` | Compresses the images of a game, re-encodes its movies at a lower resolution, and packs or splits archives. Runs on the device. |
@@ -121,6 +121,10 @@ engine's code. Images larger than the maximum texture size are stored as tiles.
 
 Movie frames are uploaded directly as well, with their mask applied on the way. On a Cortex-A53,
 this takes 2100x600 masked clips from 29 to 40 fps.
+
+Before each line of dialogue, the engine looks for the images that everything on the screen could show
+later, and loads them before it draws. The runtime draws first and does this between the next
+frames. An animation is searched once, not again for every line.
 
 Everything else takes the stock path: ordinary images, dynamic textures, render targets. If the
 GPU has no ASTC support, or the engine needs pixels (for `im.` manipulators and similar),
