@@ -123,6 +123,7 @@ init 1999 python hide:
         stock_draw = Interface.draw_screen
         stock_wait = Interface.event_wait
         stock_menu = renpy.store.menu
+        stock_input = renpy.exports.input
         stock_render = renpy.display.render.render_screen
 
         def render_screen(*args):
@@ -172,6 +173,10 @@ init 1999 python hide:
             write("choice", state.label, repr(rv), "of %d" % len(items))
             return rv
 
+        def text_input(prompt, default="", *args, **kwargs):
+            rv = stock_input(prompt, default, *args, **kwargs)
+            return rv if isinstance(rv, str) else default or "Player"
+
         def start_interact():
             state.interaction = clock()
             state.last_frame = None
@@ -198,15 +203,15 @@ init 1999 python hide:
             sampler = threading.Thread(target=sample, daemon=True)
             sampler.start()
 
-        class Choice(object):
-            def choice(self, items):
-                return choices.choice(items)
-
         Interface.draw_screen = draw_screen
         Interface.event_wait = event_wait
         renpy.display.render.render_screen = render_screen
         renpy.store.menu = display_menu
-        renpy.exports.random = Choice()
+        renpy.exports.input = text_input
+
+        # The engine picks menu choices with renpy.random, which games use as well.
+        choices.Random = renpy.exports.random.Random
+        renpy.exports.random = choices
 
         config.auto_choice_delay = step
         config.start_interact_callbacks.append(start_interact)
