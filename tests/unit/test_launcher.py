@@ -60,6 +60,10 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(p.stdout, "status 7\n")
         self.assertEqual(self.calls(), [ "run" ] * 3)
 
+    def test_freed_memory_is_returned(self):
+        self.program("port/renpy/startRENPY", b'echo "$MALLOC_MMAP_THRESHOLD_ $MALLOC_TRIM_THRESHOLD_ $MALLOC_ARENA_MAX"\n')
+        self.assertEqual(self.run_script("renpy_run").stdout, "262144 1048576 2\n")
+
 
 if __name__ == "__main__":
     unittest.main()
