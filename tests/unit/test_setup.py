@@ -1,5 +1,6 @@
 import os
 import shutil
+import signal
 import subprocess
 import tempfile
 import unittest
@@ -70,6 +71,25 @@ class SetupTest(unittest.TestCase):
         self.assertIn("images/a.png", output)
         self.assertIn("could not be converted", output)
         self.assertEqual(self.archive()["images/a.png"], image)
+
+    def test_quitting_the_patcher_stops_the_setup(self):
+        self.write("profile.json", b"{ \"defaults\": { \"min_pixels\": 0, \"quality\": 100 } }")
+        image = support.png(512, 512, lambda x, y: (x * y % 256, (x ^ y) % 256, y % 256, 255))
+        names = [ "images/%d.png" % i for i in range(100) ]
+        self.write("gamefiles/game/audio/a.ogg", b"sound")
+        for name in names:
+            self.write("gamefiles/game/" + name, image)
+        self.write("gamefiles/game/script.rpyc", b"script")
+
+        block_signals = lambda: signal.pthread_sigmask(signal.SIG_BLOCK, signal.valid_signals())
+        with subprocess.Popen([ os.path.join(self.port, "portmaster", "setup") ], stdout=subprocess.PIPE, preexec_fn=block_signals) as p:
+            p.stdout.readline()
+        self.assertNotEqual(p.returncode, 0)
+        self.assertFalse(self.exists("game/.converted"))
+
+        status, output = self.setup()
+        self.assertEqual(status, 0, output)
+        self.assertEqual(sorted(self.archive()), sorted(names + [ "script.rpyc" ]))
 
     def test_no_game_files(self):
         os.mkdir(os.path.join(self.port, "gamefiles"))

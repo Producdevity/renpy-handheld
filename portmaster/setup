@@ -9,7 +9,18 @@
 set -eu
 
 cd "$(dirname "$0")/.."
-exec > >(tee setup.log) 2>&1
+
+# The patcher blocks signals, so quitting it shows only as a failing write. This then ends, and
+# the setup with it; tee would go on.
+log() {
+  local line
+  while IFS= read -r line; do
+    echo "$line" >> setup.log
+    echo "$line" || exit
+  done
+}
+> setup.log
+exec > >(log) 2>&1
 
 port=$(basename "$PWD")
 
@@ -24,16 +35,16 @@ MOVE_FOLDERS=
 . ./setup.conf
 
 # Some firmware saves power after minutes without a button press, which makes this take hours.
+# The loops end with this script; the patcher blocks signals, so it could not stop them.
 keep_cpu_speed() {
   local file governor
   for file in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do
     [ -w "$file" ] || continue
     governor=$(<"$file")
-    while sleep 5; do
+    while sleep 5 && kill -0 $$; do
       [ "$(<"$file")" = "$governor" ] || echo "$governor" > "$file"
     done > /dev/null 2>&1 &
   done
-  trap 'kill $(jobs -p) 2>/dev/null || :' EXIT
 }
 
 # Turns the converter's "done total" lines into one line per percent.
