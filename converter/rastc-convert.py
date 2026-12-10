@@ -23,6 +23,9 @@ Every rule whose pattern matches applies, in order. "*" also matches "/". Settin
     mipmaps   store mipmaps
     bounds    "crop" to the visible area like Ren'Py does, or "full" for images that the
               game loads with optimize_bounds=False
+
+Exit status: 0 if everything was converted, 3 if the archives are complete but contain the
+original of files that could not be converted, 130 if interrupted, anything else on an error.
 """
 
 import argparse
@@ -60,6 +63,13 @@ DEFAULTS = {
     "max_texture" : 4096,
     "min_pixels" : 4096,
 }
+
+
+# Results of rastc-encode.
+ENCODED = 0
+ENCODER_FAILED = 2
+
+EXIT_SOME_KEPT = 3
 
 
 class ProfileError(Exception):
@@ -203,7 +213,115 @@ def megabytes(n):
     return "%.1f MB" % (n / 1e6)
 
 
-def main():
+class Progress(object):
+    """Prints how much is done: "text" for people, "lines" for another program, or "none"."""
+
+    def __init__(self, style, total):
+        self.style = style
+        self.total = total
+        self.done = 0
+        self.start = self.last = time.time()
+
+    def add(self, size):
+        self.done += size
+        now = time.time()
+
+        if self.style == "none" or (now - self.last < 1 and self.done < self.total):
+            return
+
+        self.last = now
+
+        if self.style == "lines":
+            print(self.done, self.total, flush=True)
+            return
+
+        left = (now - self.start) / max(self.done, 1) * (self.total - self.done)
+        print("\r%5.1f%%  %s of %s, %d:%02d left   " % (100.0 * self.done / max(self.total, 1),
+            megabytes(self.done), megabytes(self.total), left // 60, left % 60), end="", flush=True)
+
+
+class Plan(object):
+    """Sorts files by what the profile says about them."""
+
+    def __init__(self, profile, entries, finished, images_only):
+        self.images = [ ]
+        self.movies = [ ]
+        self.keep = [ ]
+        self.dropped = 0
+
+        for name in sorted(entries):
+            entry = entries[name]
+            settings = profile.settings(name)
+            action = settings["action"]
+
+            if action == "drop":
+                self.dropped += 1
+            elif name in finished:
+                pass
+            elif action == "movie":
+                self.movies.append((name, entry, settings))
+            elif action == "convert" and not entry.prefix:
+                self.images.append((name, entry, settings))
+            elif not images_only:
+                self.keep.append((name, entry))
+
+    def size(self):
+        return sum(i[1].size for i in self.images + self.movies + self.keep)
+
+
+class Conversion(object):
+    """Writes the files of a plan to the new archives and counts the results."""
+
+    def __init__(self, out, progress, images_only):
+        self.out = out
+        self.progress = progress
+        self.images_only = images_only
+        self.converted = self.kept = self.failed = 0
+        self.before = self.after = 0
+
+    def _converted(self, name, entry, payload):
+        self.converted += 1
+        self.before += entry.size
+        self.after += len(payload)
+        self.out.add(name, payload)
+
+    def _keep(self, name, entry):
+        if not self.images_only:
+            self.out.add(name, entry.read())
+
+    def _failed(self, name, entry, error):
+        self.failed += 1
+        print("\n%s: %s" % (name, error), file=sys.stderr)
+        self._keep(name, entry)
+
+    def run_images(self, encoder):
+        for (name, entry, _settings), status, payload in encoder:
+            if status == ENCODED:
+                self._converted(name, entry, payload)
+            elif status == ENCODER_FAILED:
+                self._failed(name, entry, payload.decode("utf-8", "replace"))
+            else:
+                self.kept += 1
+                self._keep(name, entry)
+            self.progress.add(entry.size)
+
+    def run_movies(self, results):
+        for (name, entry, _settings), payload, size, error in results:
+            if error is None:
+                self.out.add(name + movies.SIZE_SUFFIX, b"%d %d" % size)
+                self._converted(name, entry, payload)
+            else:
+                self._failed(name, entry, error)
+            self.progress.add(entry.size)
+
+    def run_kept(self, files):
+        for name, entry in files:
+            self.kept += 1
+            self._keep(name, entry)
+            self.progress.add(entry.size)
+
+
+def parse_arguments():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("sources", nargs="+", help=".rpa files and game directories")
     ap.add_argument("--output", required=True, help="directory for the new archives")
@@ -222,92 +340,39 @@ def main():
     if not 1 <= args.archive_size <= 4095:
         ap.error("--archive-size must be between 1 and 4095.")
 
-    data = { "defaults" : { "action" : "keep" } } if args.repack else { }
-    if args.profile and not args.repack:
-        with open(args.profile) as f:
-            data = json.load(f)
+    return args
+
+
+def read_profile(args):
+    if args.repack:
+        return { "defaults" : { "action" : "keep" } }
+    if not args.profile:
+        return { }
+    with open(args.profile) as f:
+        return json.load(f)
+
+
+def main():
+    args = parse_arguments()
+    data = read_profile(args)
     profile = Profile(data)
 
     entries = collect(args.sources)
     out = rpa.ArchiveSet(args.output, args.name, args.archive_size * 1000 * 1000, fingerprint(args, data, entries))
     finished = out.names()
-
-    jobs, clips, keep, dropped = [ ], [ ], [ ], 0
-    for name in sorted(entries):
-        s = profile.settings(name)
-        if s["action"] == "drop":
-            dropped += 1
-        elif name in finished:
-            pass
-        elif s["action"] == "movie":
-            clips.append((name, entries[name], s))
-        elif s["action"] == "convert" and not entries[name].prefix:
-            jobs.append((name, entries[name], s))
-        elif not args.images_only:
-            keep.append(name)
-
-    ffmpeg = movies.find_ffmpeg(args.ffmpeg) if clips else None
-
-    total = sum(e.size for _n, e, _s in jobs + clips) + sum(entries[n].size for n in keep)
-    done = 0
-    start = last = time.time()
-    counts = { "converted" : 0, "kept" : 0, "failed" : 0 }
-    sizes = { "before" : 0, "after" : 0 }
-
     if finished:
         print("Continuing: %d files are already done." % len(finished))
 
-    def progress(size):
-        nonlocal done, last
-        done += size
-        now = time.time()
-        if args.progress == "none" or (now - last < 1 and done < total):
-            return
-        last = now
-        if args.progress == "lines":
-            print(done, total, flush=True)
-        else:
-            left = (now - start) / max(done, 1) * (total - done)
-            print("\r%5.1f%%  %s of %s, %d:%02d left   " % (100.0 * done / max(total, 1), megabytes(done), megabytes(total), left // 60, left % 60), end="", flush=True)
-
-    encoder = Encoder(args.encoder, args.threads, jobs)
+    plan = Plan(profile, entries, finished, args.images_only)
+    ffmpeg = movies.find_ffmpeg(args.ffmpeg) if plan.movies else None
+    progress = Progress(args.progress, plan.size())
+    conversion = Conversion(out, progress, args.images_only)
+    encoder = Encoder(args.encoder, args.threads, plan.images)
 
     try:
-        for (name, entry, _s), status, payload in encoder:
-            if status == 0:
-                counts["converted"] += 1
-                sizes["before"] += entry.size
-                sizes["after"] += len(payload)
-                out.add(name, payload)
-            else:
-                if status == 2:
-                    counts["failed"] += 1
-                    print("\n%s: %s" % (name, payload.decode("utf-8", "replace")), file=sys.stderr)
-                else:
-                    counts["kept"] += 1
-                if not args.images_only:
-                    out.add(name, entry.read())
-            progress(entry.size)
-
-        for (name, entry, _s), payload, size, error in movies.convert_all(ffmpeg, clips, args.threads, args.output):
-            if error is None:
-                counts["converted"] += 1
-                sizes["before"] += entry.size
-                sizes["after"] += len(payload)
-                out.add(name + movies.SIZE_SUFFIX, b"%d %d" % size)
-                out.add(name, payload)
-            else:
-                counts["failed"] += 1
-                print("\n%s: %s" % (name, error), file=sys.stderr)
-                if not args.images_only:
-                    out.add(name, entry.read())
-            progress(entry.size)
-
-        for name in keep:
-            out.add(name, entries[name].read())
-            counts["kept"] += 1
-            progress(entries[name].size)
-
+        conversion.run_images(encoder)
+        conversion.run_movies(movies.convert_all(ffmpeg, plan.movies, args.threads, args.output))
+        conversion.run_kept(plan.keep)
     except BaseException:
         encoder.stop()
         out.suspend()
@@ -316,10 +381,10 @@ def main():
     out.finish()
 
     print("\n%d converted (%s to %s), %d kept, %d dropped, %d failed, %.0f s" % (
-        counts["converted"], megabytes(sizes["before"]), megabytes(sizes["after"]),
-        counts["kept"], dropped, counts["failed"], time.time() - start))
+        conversion.converted, megabytes(conversion.before), megabytes(conversion.after),
+        conversion.kept, plan.dropped, conversion.failed, time.time() - progress.start))
 
-    return 1 if counts["failed"] else 0
+    return EXIT_SOME_KEPT if conversion.failed else 0
 
 
 if __name__ == "__main__":

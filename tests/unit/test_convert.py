@@ -125,7 +125,7 @@ class ConvertTest(unittest.TestCase):
 
     def test_damaged_image_is_reported_and_kept(self):
         data = support.png(128, 128, gradient)[:200]
-        out = self.convert({ "a.png" : data }, { }, status=1)
+        out = self.convert({ "a.png" : data }, { }, status=3)
         self.assertEqual(out["a.png"], data)
         self.assertIn("a.png", self.stderr)
 
@@ -163,7 +163,7 @@ class ConvertTest(unittest.TestCase):
             data = f.read()
 
         profile = { "rules" : [ { "match" : [ "*.webm" ], "action" : "movie", "scale" : 0.5 } ] }
-        files = self.convert({ "a.webm" : data, "b.webm" : b"damaged" }, profile, status=1)
+        files = self.convert({ "a.webm" : data, "b.webm" : b"damaged" }, profile, status=3)
 
         self.assertEqual(files["a.webm.size"], b"420 120")
         support.write(path, files["a.webm"])
