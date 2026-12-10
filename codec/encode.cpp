@@ -67,6 +67,15 @@ struct Image {
     const uint8_t *row(int y) const { return px.data() + size_t(y) * w * 4; }
 };
 
+// A decoded picture in its own channels: grey, grey and alpha, RGB or RGBA. The largest ones do not
+// fit into a handheld's memory as RGBA.
+struct Source {
+    int w, h, channels;
+    std::unique_ptr<uint8_t, void (*)(void *)> px;
+    bool has_alpha() const { return channels == 2 || channels == 4; }
+    const uint8_t *at(int x, int y) const { return px.get() + (size_t(y) * w + x) * channels; }
+};
+
 struct KeepOriginal : std::runtime_error {
     using std::runtime_error::runtime_error;
 };
@@ -119,18 +128,16 @@ void probe(const std::vector<uint8_t> &d, int &w, int &h) {
     if (!stbi_info_from_memory(d.data(), int(d.size()), &w, &h, &n)) throw KeepOriginal("unsupported image format");
 }
 
-Image decode(const std::vector<uint8_t> &d, int w, int h) {
-    Image im(w, h);
+Source decode(const std::vector<uint8_t> &d) {
+    int w, h, n;
     if (is_webp(d)) {
-        if (!WebPDecodeRGBAInto(d.data(), d.size(), im.px.data(), im.px.size(), w * 4))
-            throw std::runtime_error("WebP decoding failed");
-        return im;
+        uint8_t *p = WebPDecodeRGBA(d.data(), d.size(), &w, &h);
+        if (!p) throw std::runtime_error("WebP decoding failed");
+        return {w, h, 4, {p, WebPFree}};
     }
-    int dw, dh, n;
-    std::unique_ptr<stbi_uc, void (*)(void *)> p(stbi_load_from_memory(d.data(), int(d.size()), &dw, &dh, &n, 4), stbi_image_free);
+    uint8_t *p = stbi_load_from_memory(d.data(), int(d.size()), &w, &h, &n, 0);
     if (!p) throw std::runtime_error(std::string("decoding failed: ") + stbi_failure_reason());
-    memcpy(im.px.data(), p.get(), im.px.size());
-    return im;
+    return {w, h, n, {p, stbi_image_free}};
 }
 
 int gcd(int a, int b) { return b ? gcd(b, a % b) : a; }
@@ -139,16 +146,18 @@ struct Rect { int x, y, w, h; };
 
 // Same rule as Ren'Py's optimize_texture_bounds: the non-transparent area plus a margin, here
 // also aligned so that the scaled texture covers a whole number of source pixels.
-Rect find_bounds(const Image &im, const Job &job, bool &opaque) {
-    int x0 = im.w, y0 = im.h, x1 = 0, y1 = 0;
+Rect find_bounds(const Source &im, const Job &job, bool &opaque) {
     opaque = true;
+    if (!im.has_alpha()) return {0, 0, im.w, im.h};
+
+    int x0 = im.w, y0 = im.h, x1 = 0, y1 = 0;
     for (int y = 0; y < im.h; y++) {
-        const uint8_t *r = im.row(y);
+        const uint8_t *alpha = im.at(0, y) + im.channels - 1;
         int a = 0, b = im.w;
-        while (a < im.w && !r[a * 4 + 3]) a++;
+        while (a < im.w && !alpha[a * im.channels]) a++;
         if (a == im.w) { opaque = false; continue; }
-        while (!r[(b - 1) * 4 + 3]) b--;
-        for (int x = 0; opaque && x < im.w; x++) opaque = r[x * 4 + 3] == 255;
+        while (!alpha[(b - 1) * im.channels]) b--;
+        for (int x = 0; opaque && x < im.w; x++) opaque = alpha[x * im.channels] == 255;
         x0 = std::min(x0, a); x1 = std::max(x1, b);
         y0 = std::min(y0, y); y1 = y + 1;
     }
@@ -167,27 +176,53 @@ Rect find_bounds(const Image &im, const Job &job, bool &opaque) {
     return {x0, y0, x1 - x0, y1 - y0};
 }
 
-Image crop_premultiplied(const Image &im, const Rect &r) {
-    Image out(r.w, r.h);
-    for (int y = 0; y < r.h; y++) {
-        const uint8_t *s = im.row(r.y + y) + size_t(r.x) * 4;
-        uint8_t *d = out.row(y);
-        for (int x = 0; x < r.w; x++, s += 4, d += 4) {
-            unsigned a = s[3];
-            for (int c = 0; c < 3; c++) d[c] = uint8_t((s[c] * a + 127) / 255);
-            d[3] = uint8_t(a);
-        }
+void premultiply(const Source &im, int x, int y, int n, uint8_t *out) {
+    const uint8_t *s = im.at(x, y);
+    const int green = im.channels < 3 ? 0 : 1, blue = im.channels < 3 ? 0 : 2;
+    for (const uint8_t *end = s + size_t(n) * im.channels; s != end; s += im.channels, out += 4) {
+        unsigned a = im.has_alpha() ? s[im.channels - 1] : 255;
+        out[0] = uint8_t((s[0] * a + 127) / 255);
+        out[1] = uint8_t((s[green] * a + 127) / 255);
+        out[2] = uint8_t((s[blue] * a + 127) / 255);
+        out[3] = uint8_t(a);
     }
-    return out;
+}
+
+// Negative filter lobes can leave colour above alpha, which is not a valid premultiplied pixel.
+void limit_to_alpha(Image &im) {
+    for (size_t i = 0; i < im.px.size(); i += 4)
+        for (int c = 0; c < 3; c++) im.px[i + c] = std::min(im.px[i + c], im.px[i + 3]);
 }
 
 Image resize(const Image &im, int w, int h, stbir_filter filter) {
     Image out(w, h);
     if (!stbir_resize(im.px.data(), im.w, im.h, 0, out.px.data(), w, h, 0, STBIR_RGBA_PM, STBIR_TYPE_UINT8, STBIR_EDGE_CLAMP, filter))
         throw std::bad_alloc();
-    // Negative filter lobes can leave colour above alpha, which is not a valid premultiplied pixel.
-    for (size_t i = 0; i < out.px.size(); i += 4)
-        for (int c = 0; c < 3; c++) out.px[i + c] = std::min(out.px[i + c], out.px[i + 3]);
+    limit_to_alpha(out);
+    return out;
+}
+
+// Crops, premultiplies and scales row by row.
+Image load(const Source &source, const Rect &r, int w, int h) {
+    Image out(w, h);
+    if (w == r.w && h == r.h) {
+        for (int y = 0; y < h; y++) premultiply(source, r.x, r.y + y, w, out.row(y));
+        return out;
+    }
+
+    struct Context { const Source &source; const Rect &r; } context{source, r};
+    stbir_input_callback *read = [](void *row, const void *, int n, int x, int y, void *data) -> const void * {
+        const Context &c = *static_cast<Context *>(data);
+        premultiply(c.source, c.r.x + x, c.r.y + y, n, static_cast<uint8_t *>(row));
+        return row;
+    };
+    STBIR_RESIZE resize;
+    stbir_resize_init(&resize, nullptr, r.w, r.h, 0, out.px.data(), w, h, 0, STBIR_RGBA_PM, STBIR_TYPE_UINT8);
+    stbir_set_filters(&resize, STBIR_FILTER_CATMULLROM, STBIR_FILTER_CATMULLROM);
+    stbir_set_pixel_callbacks(&resize, read, nullptr);
+    stbir_set_user_data(&resize, &context);
+    if (!stbir_resize_extended(&resize)) throw std::bad_alloc();
+    limit_to_alpha(out);
     return out;
 }
 
@@ -285,19 +320,15 @@ std::vector<uint8_t> encode(const Job &job, Encoder &encoder) {
 
     BudgetHold hold(int64_t(w) * h);
 
-    bool opaque;
-    Rect b;
-    Image full;
-    {
-        Image source = decode(file, w, h);
-        std::vector<uint8_t>().swap(file);
-        b = find_bounds(source, job, opaque);
-        full = crop_premultiplied(source, b);
-    }
+    Source source = decode(file);
+    std::vector<uint8_t>().swap(file);
 
+    bool opaque;
+    Rect b = find_bounds(source, job, opaque);
     int tw = std::max(1, int(std::lround(b.w * double(job.scale))));
     int th = std::max(1, int(std::lround(b.h * double(job.scale))));
-    if (tw != b.w || th != b.h) full = resize(full, tw, th, STBIR_FILTER_CATMULLROM);
+    Image full = load(source, b, tw, th);
+    source.px.reset();
 
     double rx = double(tw) / b.w, ry = double(th) / b.h;
     std::vector<int> xs = split(b.w, rx, job.max_texture), ys = split(b.h, ry, job.max_texture);

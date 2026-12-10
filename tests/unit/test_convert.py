@@ -94,6 +94,16 @@ class ConvertTest(unittest.TestCase):
         c = self.one(support.png(64, 64, lambda x, y: (200, 100, 50, 128)))
         self.assertPixel(codec.decode_tile(c, c.tiles[0]), 64, 32, 32, (200, 100, 50, 128))
 
+    def test_other_channel_counts(self):
+        for pixel, expected, opaque in (
+                ((200,), (200, 200, 200, 255), True),
+                ((200, 128), (200, 200, 200, 128), False),
+                ((200, 100, 50), (200, 100, 50, 255), True)):
+            c = self.one(support.png(64, 64, lambda x, y: pixel), scale=0.5)
+            self.assertEqual(bool(c.flags & container.OPAQUE), opaque)
+            self.assertPixel(codec.decode_tile(c, c.tiles[0]), 32, 16, 16, expected)
+            shutil.rmtree(self.output)
+
     def test_scale_keeps_the_logical_size(self):
         c = self.one(support.png(128, 64, gradient), scale=0.5)
         self.assertEqual((c.size, c.bounds, c.tiles[0].size), ((128, 64), (0, 0, 128, 64), (64, 32)))
