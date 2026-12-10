@@ -13,7 +13,7 @@ Each part can be used alone. The scripts go into the game's `game` folder.
 | `00handheld_media.rpy`, `renpy-handheld/` | Loads images as ASTC. They go to the GPU as they are: no PNG decoding, no RGBA copy in RAM. A 1920x1080 image takes 0.9 MB instead of 8.3 MB. Also uploads movie frames with less work. |
 | `00handheld_language.rpy` | Loads the translation scripts of the selected language only. |
 | `00handheld_startup.rpy` | Keeps the garbage collector away from the loaded script, and shortens waits between threads. |
-| `00handheld_saves.rpy` | Shortens the pause of an autosave. |
+| `00handheld_saves.rpy` | Saves in less time, and after a new choice is drawn instead of before. |
 | `00handheld_controls.rpy` | Leaves the Menu button to the firmware, and adds a constant that games with motion controls need in console mode. |
 | `converter/` | Compresses the images of a game, re-encodes its movies at a lower resolution, and packs or splits archives. Runs on the device. |
 | `portmaster/` | First-launch setup and launcher functions for a PortMaster port. |

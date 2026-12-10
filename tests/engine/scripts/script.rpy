@@ -45,6 +45,17 @@ init python:
         for i in saves:
             renpy.unlink_save(i)
 
+    def check_autosave():
+        renpy.config.has_autosave = True
+        renpy.loadsave.force_autosave()
+        renpy.config.has_autosave = False
+
+        check("an autosave lets the choice appear first", not renpy.list_saved_games("auto-"))
+        renpy.loadsave.autosave_not_running.wait(5)
+        saves = renpy.list_saved_games("auto-")
+        check("then it saves", [ i[0] for i in saves ] == [ "auto-1" ], saves)
+        renpy.unlink_save("auto-1")
+
     def next_language():
         current = LANGUAGES.index(_preferences.language)
         caption = "".join(renpy.get_widget("say", "what").text)
@@ -93,6 +104,7 @@ label start:
     $ first_launch = os.environ["LAUNCH"]
     $ check_startup()
     $ check_saves()
+    $ check_autosave()
 
     # A loaded game repeats everything since the last checkpoint.
     $ renpy.checkpoint()
