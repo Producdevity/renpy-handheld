@@ -4,6 +4,9 @@ Makes Ren'Py games run well on low-memory Linux handhelds. An add-on for PortMas
 runtimes: it works with unmodified games and engines. Tested on AArch64 with Ren'Py 8.0.3, 8.1.3
 and 8.3.4, and with PortMaster's own build of 8.3.4.
 
+Three PortMaster games on an RG35XX-H: 237 MB less memory for one, and from 7 to 9 frames per second to
+60 or more for the other two. See [the benchmarks](docs/Benchmarks.md).
+
 ## Parts
 
 Each part can be used alone. The scripts go into the game's `game` folder.
