@@ -44,6 +44,8 @@ init python:
         check("once", not any(i.__name__ == "freeze_screens" for i in config.start_interact_callbacks))
         check("thread switch interval", sys.getswitchinterval() < 0.001)
         check("sensor event constant", pygame_sdl2.CONTROLLERSENSORUPDATE < 0)
+        with open(os.path.join(config.basedir, "log.txt")) as f:
+            check("the buffer for effects fits the screen", "Maximum texture size: 2048x2048" in f.read())
         check("the Menu button does nothing in the game", not config.pad_bindings["pad_guide_press"])
 
     def check_saves():

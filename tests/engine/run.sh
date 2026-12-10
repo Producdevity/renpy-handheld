@@ -14,7 +14,7 @@ run_game() {
     project=$1 output=$2; shift 2
     docker run --rm --platform linux/arm64 -v "$SDK:/sdk" -v "$project:/project" \
         -e RENPY_RENDERER="${RENPY_RENDERER:-gles2}" -e SDL_AUDIODRIVER=dummy -e RENPY_SKIP_SPLASHSCREEN=1 "$@" \
-        "$IMAGE" timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" \
+        "$IMAGE" timeout 300 xvfb-run -a -s "-screen 0 ${SCREEN:-1280x720}x24" \
         /sdk/lib/py3-linux-aarch64/python /sdk/renpy.py /project run >> "$output" 2>&1
 }
 
@@ -77,7 +77,7 @@ test_scripts() {
     LAUNCH=0 RESULT=85
     while [ "$RESULT" -eq 85 ]; do
         LAUNCH=$((LAUNCH + 1)) RESULT=0
-        run_game "$PROJECT" "$WORK/scripts.txt" -v "$WORK/home:/home/player" -e HOME=/home/player -e LAUNCH="$LAUNCH" \
+        SCREEN=320x180 run_game "$PROJECT" "$WORK/scripts.txt" -v "$WORK/home:/home/player" -e HOME=/home/player -e LAUNCH="$LAUNCH" \
             -e RENPY_HANDHELD_LANGUAGE=/home/player/language || RESULT=$?
         echo "launch $LAUNCH: exit status $RESULT"
     done

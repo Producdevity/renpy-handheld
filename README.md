@@ -14,7 +14,7 @@ Each part can be used alone. The scripts go into the game's `game` folder.
 | Part | What it does |
 |--|--|
 | `00handheld_media.rpy`, `renpy-handheld/` | Loads images as ASTC. They go to the GPU as they are: no PNG decoding, no RGBA copy in RAM. A 1920x1080 image takes 0.9 MB instead of 8.3 MB. Also uploads movie frames with less work, and draws a new scene before it loads the images for later. |
-| `00handheld_renderer.rpy` | Turns the GPU on in PortMaster's runtime for Ren'Py 8.3.4, which draws in software otherwise. |
+| `00handheld_renderer.rpy` | Turns the GPU on in PortMaster's runtime for Ren'Py 8.3.4, which draws in software otherwise. Also fits the engine's 128 MB buffer for effects to the screen: 22 MB for a 1920x1080 game at 640x480. |
 | `00handheld_language.rpy` | Loads the translation scripts of the selected language only. |
 | `00handheld_startup.rpy` | Keeps the garbage collector away from the loaded script and screens, and shortens waits between threads. |
 | `00handheld_saves.rpy` | Saves in less time, and after a new choice or scene is drawn instead of before. Also draws an autosave's picture at its own size. |
