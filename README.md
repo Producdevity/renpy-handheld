@@ -81,6 +81,9 @@ Run `rastc-convert.py --help` for all settings. What to choose:
 
 - `scale`: on a 640x480 screen, a 1080p game draws its images at a third of their size. The GPU
   then samples the half-size mipmap anyway, so 0.5 looks the same and saves three quarters.
+- `scale` for movies: use the size the screen shows, a third for 1080p on 640x480. Every frame is
+  decoded and uploaded whole. On an RG35XX-H, a scene with a masked 40 fps clip went from 18 to
+  39 fps when the clip shrank from 1050x600 to 700x400.
 - `block`: 6x6 is a good default. 4x4 for text and thin lines, 8x8 to save more.
 - `quality`: `fastest` is 0.2 dB below `fast` at 6x6 and takes about 60% of the time.
 - `bounds`: `full` for images that the game loads with `optimize_bounds=False`.
