@@ -103,6 +103,8 @@ init python:
             check(name + ": path", (textures.stats["gpu"] > uploaded) == uses_gpu and (textures.stats["decoded"] > decoded) != uses_gpu)
             renpy.free_memory()
 
+        check("image left as PNG", capture(Image("png/kept.png")) == capture(Image("astc/kept.png")) != capture(Null()))
+
         movies = [ ]
         native = gpu.module
         for i in ("images/png", "astc"):

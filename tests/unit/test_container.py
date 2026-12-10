@@ -1,3 +1,4 @@
+import io
 import unittest
 
 import support # noqa: F401
@@ -29,6 +30,13 @@ class ContainerTest(unittest.TestCase):
     def test_other_data_is_rejected(self):
         with self.assertRaises(ValueError):
             container.parse(b"\x89PNG\r\n\x1a\n" + build()[8:])
+
+    def test_check_leaves_the_raw_file_at_its_start(self):
+        for data, expected in ((build(), True), (b"\x89PNG\r\n\x1a\n", False)):
+            f = io.BufferedReader(io.BytesIO(data))
+            self.assertEqual(container.is_container(f), expected)
+            self.assertEqual(f.raw.tell(), 0)
+            self.assertEqual(f.read(), data)
 
 
 if __name__ == "__main__":

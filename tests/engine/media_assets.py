@@ -20,6 +20,7 @@ def disc(w, h, x, y):
 def main(out):
     images = {
         "opaque.png" : png(400, 300, lambda x, y: (x * 255 // 400, y * 255 // 300, (x + y) % 256, 255)),
+        "kept.png" : png(100, 80, lambda x, y: (x * 2, y * 3, 40, 255)),
         "alpha.png" : png(400, 300, lambda x, y: disc(400, 300, x, y)),
         "half@2.png" : png(400, 300, lambda x, y: disc(400, 300, x, y)),
         "large.png" : png(1100, 500, lambda x, y: (x * 255 // 1100, y * 255 // 500, 90, 255 if (x - 550) ** 2 / 4 + (y - 250) ** 2 < 55000 else 0)),

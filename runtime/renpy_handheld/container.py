@@ -5,6 +5,7 @@ Little-endian. A header, a table of tiles, then each tile's ASTC blocks with all
 in order. Images larger than the maximum texture size have more than one tile.
 """
 
+import io
 import struct
 
 MAGIC = b"RPYASTC1"
@@ -86,7 +87,13 @@ def parse(data):
 
 
 def is_container(f):
-    """Checks a seekable file object, and leaves its position unchanged."""
+    """
+    Checks a seekable file object, and leaves its position unchanged. The engine takes the raw
+    file out of a buffered one, so the check has to leave that one unchanged too.
+    """
+
+    if isinstance(f, io.BufferedReader):
+        f = f.raw
 
     position = f.tell()
     try:

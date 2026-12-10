@@ -39,6 +39,7 @@ test_media() {
     cat > "$WORK/profile.json" <<JSON
 { "defaults": { "block": "4x4", "quality": "thorough" },
   "rules": [ { "match": ["*/large.png"], "max_texture": 512 },
+             { "match": ["*/kept.png"], "action": "keep" },
              { "match": ["*.webm"], "action": "movie", "scale": 0.5 } ] }
 JSON
     python3 "$ROOT/converter/rastc-convert.py" --encoder "$ROOT/build/codec/host/rastc-encode" --profile "$WORK/profile.json" \
