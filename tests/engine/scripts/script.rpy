@@ -35,7 +35,9 @@ init python:
 
     def check_startup():
         import pygame_sdl2
-        check("the script is left out of garbage collection", gc.isenabled() and gc.get_freeze_count() > 10000)
+        check("the script is left out of garbage collection", gc.isenabled() and script_objects > 10000)
+        check("and the prepared screens", gc.get_freeze_count() > script_objects)
+        check("once", not any(i.__name__ == "freeze_screens" for i in config.start_interact_callbacks))
         check("thread switch interval", sys.getswitchinterval() < 0.001)
         check("sensor event constant", pygame_sdl2.CONTROLLERSENSORUPDATE < 0)
         check("the Menu button does nothing in the game", not config.pad_bindings["pad_guide_press"])
@@ -106,6 +108,9 @@ init python:
         print("RESULT OK")
         renpy.quit()
 
+init 1999 python:
+    script_objects = gc.get_freeze_count()
+
 screen say(who, what):
     text what id "what"
 
@@ -120,6 +125,7 @@ label main_menu:
 
 label start:
     $ first_launch = os.environ["LAUNCH"]
+    $ renpy.pause(0)
     $ check_startup()
     $ check_saves()
     $ check_autosave()
