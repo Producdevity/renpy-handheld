@@ -91,25 +91,32 @@ init python:
         if stock is None:
             return
 
-        started = threading.Event()
-
-        def slow_start():
-            started.set()
-            time.sleep(1.0)
-            stock()
-
-        audio._stock_unpause_all_at_start = slow_start
-        renpy.music.play("astc/mask.webm", channel="movie", synchro_start=True)
+        renpy.music.play("astc/mask.webm", channel="movie")
         renpy.audio.audio.interact()
-        started.wait(5.0)
+
+        locked = threading.Event()
+
+        # The order on a device: drawing asks what is playing just before the movie starts.
+        def start_movie():
+            with renpy.audio.audio.lock:
+                locked.set()
+                time.sleep(.1)
+                audio._unpause_all_at_start()
+
+        audio._stock_unpause_all_at_start = lambda: time.sleep(1)
+        thread = threading.Thread(target=start_movie)
+        thread.start()
+        locked.wait()
 
         start = time.time()
         name = renpy.music.get_playing("movie")
         duration = time.time() - start
-        audio._stock_unpause_all_at_start = stock
 
-        check("drawing does not wait for a movie to start", started.is_set() and name == "astc/mask.webm" and duration < 0.5, "%s %.2f" % (name, duration))
+        thread.join()
+        audio._stock_unpause_all_at_start = stock
         renpy.music.stop(channel="movie")
+
+        check("drawing does not wait for a movie to start", name == "astc/mask.webm" and duration < .5, "%s %.2f" % (name, duration))
 
     def run_tests():
         from renpy_handheld import gpu, textures

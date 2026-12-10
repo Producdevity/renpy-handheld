@@ -1,5 +1,5 @@
 """
-Keeps drawing while a movie starts. Before Ren'Py 8.2 the audio thread holds its lock until the
+Keeps drawing while a movie starts. In Ren'Py 8.0 and 8.1 the audio thread holds its lock until the
 movie's first frame is decoded, and drawing waits for that lock to ask what is playing.
 """
 
@@ -25,10 +25,20 @@ def _unpause_all_at_start():
 
 
 def _get_playing(self):
-    if not _starting:
-        return _stock_get_playing(self)
+    lock = renpy.audio.audio.lock
 
-    # Nothing changes the channel now: the audio thread waits, and all others need its lock.
+    while not lock.acquire(timeout=.001):
+        if _starting:
+            return _get_playing_unlocked(self)
+
+    try:
+        return _stock_get_playing(self)
+    finally:
+        lock.release()
+
+
+# Safe while a movie starts: the audio thread only waits, and all others need its lock for changes.
+def _get_playing_unlocked(self):
     playing = renpysound.playing_name(self.number) if self._number is not None else None
     waiting = [ i.filename for i in self.queue[:1] ] + self.loop[:1]
     return playing or (waiting[0] if waiting else None)
