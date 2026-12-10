@@ -1,11 +1,13 @@
 #!/bin/sh
-# Runs the engine tests in an official Ren'Py build, on Mesa's software renderer.
+# Runs the engine tests in an official Ren'Py build, on Mesa's software renderer. 8.3.4-python3.12 is
+# PortMaster's runtime.
 # Usage: tests/engine/run.sh <renpy-version>...
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 IMAGE=renpy-handheld-engine-test
 STATUS=0
+PORTMASTER_RUNTIME=https://github.com/PortsMaster/PortMaster-New/releases/download/2025-03-06_1114/renpy_8.3.4.squashfs
 
 # Usage: run_game <project> <output-file> [docker-argument ...]
 run_game() {
@@ -14,6 +16,20 @@ run_game() {
         -e RENPY_RENDERER="${RENPY_RENDERER:-gles2}" -e SDL_AUDIODRIVER=dummy -e RENPY_SKIP_SPLASHSCREEN=1 "$@" \
         "$IMAGE" timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" \
         /sdk/lib/py3-linux-aarch64/python /sdk/renpy.py /project run >> "$output" 2>&1
+}
+
+# Usage: fetch_engine <version> <directory>
+fetch_engine() {
+    mkdir -p "$ROOT/build/sdk"
+    case $1 in
+        *-python*)
+            curl -fsSL "$PORTMASTER_RUNTIME" -o "$ROOT/build/sdk/runtime.squashfs"
+            docker run --rm --platform linux/arm64 -u "$(id -u):$(id -g)" -v "$ROOT/build/sdk:/work" "$IMAGE" \
+                unsquashfs -q -n -d "/work/$(basename "$2")" /work/runtime.squashfs
+            cp "$2/startRENPY.py" "$2/renpy.py"
+            ;;
+        *) curl -fsSL "https://www.renpy.org/dl/$1/renpy-$1-sdkarm.tar.bz2" | tar xj -C "$ROOT/build/sdk" ;;
+    esac
 }
 
 report() {
@@ -73,15 +89,12 @@ docker build -q --platform linux/arm64 -t "$IMAGE" "$ROOT/tests/engine" >/dev/nu
 
 for VERSION in "$@"; do
     SDK="$ROOT/build/sdk/renpy-$VERSION-sdkarm"
-    if [ ! -d "$SDK" ]; then
-        mkdir -p "$ROOT/build/sdk"
-        curl -fsSL "https://www.renpy.org/dl/$VERSION/renpy-$VERSION-sdkarm.tar.bz2" | tar xj -C "$ROOT/build/sdk"
-    fi
+    [ -d "$SDK" ] || fetch_engine "$VERSION" "$SDK"
 
     WORK="$ROOT/build/engine-test/$VERSION"
     rm -rf "$WORK"
     mkdir -p "$WORK"
-    "$ROOT/tools/assemble.sh" "$WORK/release" "$VERSION"
+    "$ROOT/tools/assemble.sh" "$WORK/release" "${VERSION%-python*}"
 
     test_scripts
     test_media

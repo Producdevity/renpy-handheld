@@ -1,10 +1,11 @@
 """
-The native module, which is built for one Ren'Py release.
+The native module, which is built for one Ren'Py release and Python version.
 """
 
 import importlib.machinery
 import importlib.util
 import os
+import sys
 
 import renpy
 
@@ -21,10 +22,11 @@ def load():
         return
 
     version = ".".join(str(i) for i in renpy.version_tuple[:3])
-    filename = os.path.join(os.path.dirname(os.path.abspath(__file__)), "native", version, "_renpy_handheld.so")
+    python = sys.implementation.cache_tag
+    filename = os.path.join(os.path.dirname(os.path.abspath(__file__)), "native", version, "_renpy_handheld.%s.so" % python)
 
     if not os.path.exists(filename):
-        log("no GPU module for Ren'Py", version)
+        log("no GPU module for Ren'Py", version, "and", python)
         return
 
     try:

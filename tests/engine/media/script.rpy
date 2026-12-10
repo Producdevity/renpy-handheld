@@ -177,6 +177,7 @@ init python:
             after = renpy.get_texture_size()
             check("textures are released", after[0] <= before[0], "%s to %s" % (before, after))
 
+        check("the GPU renderer is used", renpy.get_renderer_info()["renderer"] == os.environ["RENPY_RENDERER"])
         print("renderer: %s, gpu images: %d, decoded: %d" % (renpy.get_renderer_info()["renderer"], textures.stats["gpu"], textures.stats["decoded"]))
         print("RESULT %s" % ("FAIL " + ", ".join(failures) if failures else "OK"))
 

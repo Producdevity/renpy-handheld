@@ -2,6 +2,8 @@
 # Assembles a release from the built parts.
 # Usage: tools/assemble.sh <output-dir> [renpy-version ...]
 #
+# A release includes the modules for all its Python versions.
+#
 #   game/        copy into a game's game/ directory
 #   converter/   converter, needs Python 3.6 or later
 #   portmaster/  setup script and launcher functions for a PortMaster port
@@ -24,7 +26,9 @@ cp "$ROOT"/runtime/renpy_handheld/*.py "$PKG/"
 cp "$ROOT/build/codec/aarch64/librastcdec.so" "$PKG/native/"
 for v in "$@"; do
     mkdir -p "$PKG/native/$v"
-    cp "$ROOT/build/$v/out/_renpy_handheld.so" "$PKG/native/$v/"
+    for build in "$ROOT/build/$v" "$ROOT/build/$v"-python*; do
+        [ ! -d "$build" ] || cp "$build"/out/_renpy_handheld.*.so "$PKG/native/$v/"
+    done
 done
 
 cp "$ROOT/converter/rastc-convert.py" "$ROOT/converter/movies.py" "$ROOT/converter/rpa.py" "$ROOT/build/codec/aarch64/rastc-encode" "$OUT/converter/"

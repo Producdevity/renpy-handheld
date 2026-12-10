@@ -1,8 +1,8 @@
 # renpy-handheld
 
 Makes Ren'Py games run well on low-memory Linux handhelds. An add-on for PortMaster's Ren'Py
-runtimes: it works with unmodified games and engines. Tested with Ren'Py 8.0.3, 8.1.3 and 8.3.4
-on AArch64.
+runtimes: it works with unmodified games and engines. Tested on AArch64 with Ren'Py 8.0.3, 8.1.3
+and 8.3.4, and with PortMaster's own build of 8.3.4.
 
 ## Parts
 
@@ -11,6 +11,7 @@ Each part can be used alone. The scripts go into the game's `game` folder.
 | Part | What it does |
 |--|--|
 | `00handheld_media.rpy`, `renpy-handheld/` | Loads images as ASTC. They go to the GPU as they are: no PNG decoding, no RGBA copy in RAM. A 1920x1080 image takes 0.9 MB instead of 8.3 MB. Also uploads movie frames with less work. |
+| `00handheld_renderer.rpy` | Turns the GPU on in PortMaster's runtime for Ren'Py 8.3.4, which draws in software otherwise. |
 | `00handheld_language.rpy` | Loads the translation scripts of the selected language only. |
 | `00handheld_startup.rpy` | Keeps the garbage collector away from the loaded script, and shortens waits between threads. |
 | `00handheld_saves.rpy` | Saves in less time, and after a new choice is drawn instead of before. |
@@ -25,7 +26,9 @@ tools/build-modules.sh 8.1.3 && tools/build-codec.sh && tools/build-ffmpeg.sh
 tools/assemble.sh out 8.1.3
 ```
 
-Docker is needed for the build. `out` then holds everything.
+Docker is needed for the build. `out` then holds everything. PortMaster's 8.3.4 runtime has another
+Python version than the official release, so it needs its own module: run
+`tools/build-modules.sh 8.3.4-python3.12` before `tools/assemble.sh out 8.3.4`.
 
 ## Use in a port
 
@@ -128,10 +131,10 @@ The native module uses the engine's internal types, so every release needs its o
 ```sh
 tools/build-codec.sh host
 python3 -m unittest discover -s tests/unit
-tests/engine/run.sh 8.0.3 8.1.3 8.3.4
+tests/engine/run.sh 8.0.3 8.1.3 8.3.4 8.3.4-python3.12
 ```
 
-The engine tests run official Ren'Py builds in Docker. They draw the same scenes from PNG and from
+The engine tests run official Ren'Py builds and PortMaster's 8.3.4 in Docker. They draw the same scenes from PNG and from
 ASTC and compare the pixels, and they check each script, including a language change with restart.
 
 `tools/probe/zz_play_probe.rpy` plays any Ren'Py game unattended and reports frame times, memory
