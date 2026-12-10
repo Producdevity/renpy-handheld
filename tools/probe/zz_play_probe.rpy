@@ -108,6 +108,7 @@ init 1999 python hide:
                 "p50=%.1f" % percentile(state.intervals, .5),
                 "p95=%.1f" % percentile(state.intervals, .95),
                 "max=%.1f" % percentile(state.intervals, 1),
+                "over50=%d" % sum(i > .05 for i in state.intervals),
                 "render=%.1f" % (state.render * 1000 / max(1, len(state.intervals) + len(state.latencies))),
                 "draw=%.1f" % (state.draw * 1000 / max(1, len(state.intervals) + len(state.latencies))),
                 "latency=" + ",".join("%.0f" % (i * 1000) for i in state.latencies),
