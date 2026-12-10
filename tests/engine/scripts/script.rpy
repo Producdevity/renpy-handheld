@@ -128,15 +128,24 @@ init python:
         check("and stays", saved() == 5, saved())
 
     def check_persistent_copy():
-        import copy, renpy.persistent
+        import copy, builtins
 
+        slow = [ ]
+        stock = copy.deepcopy
         seen = { "label" : True, ("script.rpy", 12.5, 3) : True }
-        samples = [ seen, set([ "a", "b" ]), python_dict(seen), { "list" : [ 1 ] }, { ("a", (1, 2)) : 1 }, 3, None ]
+        simple = [ seen, set([ "a", "b" ]), builtins.dict(seen), builtins.set([ "a", "b" ]) ]
+        samples = simple + [ { "list" : [ 1 ] }, { ("a", (1, 2)) : 1 }, 3, None ]
 
         for data in samples:
             result = renpy.persistent.safe_deepcopy(data)
             check("a copy equals %r" % (data,), result == data and type(result) is type(data))
             check("and is separate", data is None or data == 3 or result is not data)
+
+        copy.deepcopy = lambda *args: slow.append(args) or stock(*args)
+        for data in simple:
+            renpy.persistent.safe_deepcopy(data)
+        copy.deepcopy = stock
+        check("simple collections are copied at once", not slow, slow)
 
         nested = { "list" : [ 1 ] }
         result = renpy.persistent.safe_deepcopy(nested)
@@ -149,7 +158,13 @@ init python:
 
         for name, current in [ ("moved", items[20:]), ("changed", items[:50] + [ "new" ] + items[51:]), ("other", [ "x", "y" ] * 40) ]:
             current = renpy.revertable.RevertableList(current)
+
+            lookups = [ ]
+            stock = renpy.revertable.RevertableList.__getitem__
+            renpy.revertable.RevertableList.__getitem__ = lambda self, index: lookups.append(index) or stock(self, index)
             compressed = current._compress(former)
+            renpy.revertable.RevertableList.__getitem__ = stock
+            check("a list is compared without the engine's lookups", not lookups, len(lookups))
             check("a %s list is compressed" % name, isinstance(compressed, renpy.revertable.CompressedList))
             current._rollback(compressed)
             check("and rolls back", list(current) == items[:100], len(current))

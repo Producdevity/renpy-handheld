@@ -3,10 +3,11 @@
 
 init 1998 python hide:
 
+    import builtins
     import renpy.revertable
     from renpy_handheld.patch import wrap
 
     def compress(self, old, new):
-        stock_compress(self, list(old), list(new))
+        stock_compress(self, builtins.list(old), builtins.list(new))
 
     stock_compress = wrap(renpy.revertable.CompressedList, [ "__init__" ], compress)

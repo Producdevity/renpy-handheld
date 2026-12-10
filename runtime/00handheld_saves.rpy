@@ -7,6 +7,7 @@
 
 init 1998 python hide:
 
+    import builtins
     import itertools
     import os
     import threading
@@ -91,8 +92,9 @@ init 1998 python hide:
     renpy.exports.save_persistent = writer.request
     MultiLocation.unlink_persistent = lambda self: writer.unlink(self)
 
+    # In a script, dict and set are the engine's own classes.
     ATOMS = frozenset([ str, bytes, int, float, bool, type(None) ])
-    COLLECTIONS = frozenset([ dict, set, renpy.revertable.RevertableDict, renpy.revertable.RevertableSet ])
+    COLLECTIONS = frozenset([ builtins.dict, builtins.set, dict, set ])
 
     def only_atoms(values):
         types = set(map(type, values))
@@ -106,7 +108,7 @@ init 1998 python hide:
     # Everything the player has read, seen and heard is in such collections, and each save copies
     # them. A deepcopy visits every entry.
     def safe_deepcopy(data):
-        if type(data) in COLLECTIONS and only_atoms(data) and (not isinstance(data, dict) or only_atoms(data.values())):
+        if type(data) in COLLECTIONS and only_atoms(data) and (not isinstance(data, builtins.dict) or only_atoms(data.values())):
             return type(data)(data)
         return stock_safe_deepcopy(data)
 
