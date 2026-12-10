@@ -16,6 +16,7 @@ init python:
     import os
     import shutil
     import sys
+    import time
     import traceback
 
     LANGUAGES = [ None, "spanish", "french" ]
@@ -76,6 +77,35 @@ init python:
         check("then it saves", [ i[0] for i in saves ] == [ "auto-1" ], saves)
         renpy.unlink_save("auto-1")
 
+    def check_persistent():
+        path = renpy.loadsave.location.active_locations()[0].persistent
+
+        def saved():
+            return renpy.persistent.load(path).counter
+
+        persistent.counter = 1
+        renpy.persistent.update(True)
+        check("the engine's own saves are written at once", saved() == 1)
+
+        with renpy.savelocation.disk_lock:
+            for persistent.counter in (2, 3):
+                renpy.save_persistent()
+            check("a game does not wait for the card", saved() == 1)
+
+        for i in range(100):
+            if saved() == 3:
+                break
+            time.sleep(.05)
+        check("then its data is written", saved() == 3, saved())
+
+        persistent.counter = 4
+        renpy.save_persistent()
+        persistent.counter = 5
+        renpy.persistent.update(True)
+        check("the newest data wins", saved() == 5, saved())
+        time.sleep(.5)
+        check("and stays", saved() == 5, saved())
+
     def next_language():
         current = LANGUAGES.index(_preferences.language)
         caption = "".join(renpy.get_widget("say", "what").text)
@@ -129,6 +159,7 @@ label start:
     $ check_startup()
     $ check_saves()
     $ check_autosave()
+    $ check_persistent()
 
     # A loaded game repeats everything since the last checkpoint.
     $ renpy.checkpoint()
