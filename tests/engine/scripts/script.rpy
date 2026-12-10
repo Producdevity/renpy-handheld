@@ -103,8 +103,24 @@ init python:
         persistent.counter = 5
         renpy.persistent.update(True)
         check("the newest data wins", saved() == 5, saved())
-        time.sleep(.5)
+        time.sleep(1)
         check("and stays", saved() == 5, saved())
+
+    def check_persistent_copy():
+        import copy, renpy.persistent
+
+        seen = { "label" : True, ("script.rpy", 12.5, 3) : True }
+        samples = [ seen, set([ "a", "b" ]), python_dict(seen), { "list" : [ 1 ] }, { ("a", (1, 2)) : 1 }, 3, None ]
+
+        for data in samples:
+            result = renpy.persistent.safe_deepcopy(data)
+            check("a copy equals %r" % (data,), result == data and type(result) is type(data))
+            check("and is separate", data is None or data == 3 or result is not data)
+
+        nested = { "list" : [ 1 ] }
+        result = renpy.persistent.safe_deepcopy(nested)
+        nested["list"].append(2)
+        check("a nested list is copied too", result == { "list" : [ 1 ] }, result)
 
     def next_language():
         current = LANGUAGES.index(_preferences.language)
@@ -160,6 +176,7 @@ label start:
     $ check_saves()
     $ check_autosave()
     $ check_persistent()
+    $ check_persistent_copy()
 
     # A loaded game repeats everything since the last checkpoint.
     $ renpy.checkpoint()
