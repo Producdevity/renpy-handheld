@@ -134,8 +134,9 @@ python3 -m unittest discover -s tests/unit
 tests/engine/run.sh 8.0.3 8.1.3 8.3.4 8.3.4-python3.12
 ```
 
-The engine tests run official Ren'Py builds and PortMaster's 8.3.4 in Docker. They draw the same scenes from PNG and from
-ASTC and compare the pixels, and they check each script, including a language change with restart.
+The engine tests run official Ren'Py builds and PortMaster's 8.3.4 in Docker. They draw the
+same scenes from PNG and from ASTC and compare the pixels, and they check each script,
+including a language change with restart.
 
 `tools/probe/zz_play_probe.rpy` plays any Ren'Py game unattended and reports frame times, memory
 and the cause of slow frames.
