@@ -66,6 +66,13 @@ class ConvertTest(unittest.TestCase):
         for x, y in ((0, 0), (127, 0), (0, 63), (127, 63), (50, 30)):
             self.assertPixel(pixels, 128, x, y, gradient(x, y))
 
+    def test_draft_quality(self):
+        c = self.one(support.png(128, 64, gradient), quality="draft", mipmaps=False)
+        self.assertEqual(c.tiles[0].levels, 1)
+        pixels = codec.decode_tile(c, c.tiles[0])
+        for x, y in ((0, 0), (127, 0), (0, 63), (127, 63), (50, 30)):
+            self.assertPixel(pixels, 128, x, y, gradient(x, y))
+
     def test_crop_matches_the_engine(self):
         # Visible area 40..80 x 30..50, plus the engine's margin of 8.
         c = self.one(support.png(128, 64, lambda x, y: (255, 0, 0, 255 if 40 <= x < 80 and 30 <= y < 50 else 0)))

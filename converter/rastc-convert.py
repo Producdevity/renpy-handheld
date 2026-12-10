@@ -19,7 +19,7 @@ Every rule whose pattern matches applies, in order. "*" also matches "/". Settin
     action    "convert" images (default), "keep" the original file, "drop" it, or "movie" to
               re-encode a movie as VP8 at its "scale", which needs ffmpeg with libvpx
     block     ASTC block size, 4x4 to 12x12
-    quality   "fastest", "fast", "medium", "thorough" or a number from 0 to 100
+    quality   "draft", "fastest", "fast", "medium", "thorough" or a number from 0 to 100
     scale     texture size relative to the image; the image keeps its logical size
     mipmaps   store mipmaps
     bounds    "crop" to the visible area like Ren'Py does, or "full" for images that the
@@ -50,7 +50,7 @@ import rpa # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 IMAGES = (".png", ".jpg", ".jpeg", ".webp")
-QUALITY = { "fastest" : 0, "fast" : 10, "medium" : 60, "thorough" : 98 }
+QUALITY = { "draft" : -1, "fastest" : 0, "fast" : 10, "medium" : 60, "thorough" : 98 }
 BLOCKS = ("4x4", "5x4", "5x5", "6x5", "6x6", "8x5", "8x6", "8x8", "10x5", "10x6", "10x8", "10x10", "12x10", "12x12")
 
 DEFAULTS = {

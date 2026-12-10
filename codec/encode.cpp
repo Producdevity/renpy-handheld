@@ -202,6 +202,15 @@ void check(astcenc_error e) {
     if (e != ASTCENC_SUCCESS) throw std::runtime_error(std::string("astcenc: ") + astcenc_get_error_string(e));
 }
 
+// Searches less than astcenc's fastest preset, for handhelds that convert a whole game themselves.
+void limit_search(astcenc_config &config) {
+    config.tune_block_mode_limit = 20;
+    config.tune_refinement_limit = 1;
+    config.tune_candidate_limit = 1;
+    config.tune_2partition_index_limit = 2;
+    config.tune_2partitioning_candidate_limit = 1;
+}
+
 // Owns the read-only tables that the workers' contexts share. Lives until exit.
 const astcenc_context *root_context(int bw, int bh, float quality) {
     static std::mutex m;
@@ -210,7 +219,8 @@ const astcenc_context *root_context(int bw, int bh, float quality) {
     astcenc_context *&ctx = roots[{bw, bh, quality}];
     if (!ctx) {
         astcenc_config config;
-        check(astcenc_config_init(ASTCENC_PRF_LDR, bw, bh, 1, quality, ASTCENC_FLG_USE_DECODE_UNORM8, &config));
+        check(astcenc_config_init(ASTCENC_PRF_LDR, bw, bh, 1, std::max(quality, 0.0f), ASTCENC_FLG_USE_DECODE_UNORM8, &config));
+        if (quality < 0) limit_search(config);
         check(astcenc_context_alloc(&config, 1, &ctx, nullptr));
     }
     return ctx;

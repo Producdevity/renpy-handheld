@@ -85,7 +85,12 @@ Run `rastc-convert.py --help` for all settings. What to choose:
   decoded and uploaded whole. On an RG35XX-H, a scene with a masked 40 fps clip went from 18 to
   39 fps when the clip shrank from 1050x600 to 700x400.
 - `block`: 6x6 is a good default. 4x4 for text and thin lines, 8x8 to save more.
-- `quality`: `fastest` is 0.2 dB below `fast` at 6x6 and takes about 60% of the time.
+- `quality`: `fastest` is 0.2 dB below `fast` at 6x6 and takes about 60% of the time. `draft` is
+  0.6 dB below `fastest` and again takes about 60% of the time.
+- `mipmaps`: turn them off if the game never shrinks its images below the texture size. This saves
+  a quarter of the space and of the time.
+- For a conversion on the device, use 5x5 with `draft` and no mipmaps. It looks better than 6x6 with
+  `fastest` and mipmaps (40.0 against 39.6 dB on 60 images), is 7% larger and 2.4 times as fast.
 - `bounds`: `full` for images that the game loads with `optimize_bounds=False`.
 
 Measured on 40 images of a 1080p game, at the size a 640x360 picture shows them:
