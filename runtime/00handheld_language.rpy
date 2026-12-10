@@ -64,8 +64,14 @@ python early hide:
         # The engine calls this before every interaction, and continues with the new translation of
         # the current line.
         def check_language():
-            if renpy.game.preferences.language in skipped:
-                restart_for_language(renpy.game.preferences.language)
+            nonlocal selected
+            language = renpy.game.preferences.language or ""
+
+            if language in skipped:
+                restart_for_language(language)
+            elif language != selected:
+                write(language)
+                selected = language
 
             stock_check_language()
 

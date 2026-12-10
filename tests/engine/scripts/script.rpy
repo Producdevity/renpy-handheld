@@ -55,19 +55,35 @@ init python:
         check("no save is left over", not renpy.list_saved_games("_reload"))
 
         if current + 1 == len(LANGUAGES):
-            print("RESULT OK")
-            renpy.quit()
+            renpy.hide_screen("driver")
+            renpy.show_screen("first_language")
+            renpy.run([ Language(None), Function(renpy.restart_interaction) ])
+            return
 
         change = Language(LANGUAGES[current + 1])
         check("the next language can be selected", change.get_sensitive())
         check("the actions after a language change ran", persistent.selected == _preferences.language)
         renpy.run([ change, SetField(persistent, "selected", LANGUAGES[current + 1]) ])
 
+    def check_first_language():
+        caption = "".join(renpy.get_widget("say", "what").text)
+        check("the first language needs no restart", caption == CAPTIONS[0], caption)
+
+        path = os.environ["RENPY_HANDHELD_LANGUAGE"]
+        if os.path.exists(path):
+            check("the next launch loads the first language only", open(path).read() == "")
+
+        print("RESULT OK")
+        renpy.quit()
+
 screen say(who, what):
     text what id "what"
 
 screen driver():
     timer 0.5 repeat True action Function(next_language)
+
+screen first_language():
+    timer 0.5 action Function(check_first_language)
 
 label main_menu:
     return
