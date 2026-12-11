@@ -47,6 +47,16 @@ keep_cpu_speed() {
   done
 }
 
+# After 15 minutes without a button press AmberELEC turns off the screen and most CPU cores.
+# Its screensaver.sh keeps the time of the last press in this file.
+keep_awake() {
+  local last_press=/tmp/ssDate
+  [ -w "$last_press" ] || return 0
+  while sleep 5 && kill -0 $$; do
+    date +%s > "$last_press"
+  done > /dev/null 2>&1 &
+}
+
 # Turns the converter's "done total" lines into one line per percent.
 show_progress() {
   local line percent last=
@@ -83,6 +93,7 @@ echo "Converting images and videos for this device."
 echo "Keep it charged. If you stop, the next launch continues."
 
 keep_cpu_speed
+keep_awake
 
 python3 converter/rastc-convert.py --profile profile.json --output game --name data \
   --progress lines "$input"/*.rpa "$input" | show_progress
