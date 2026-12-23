@@ -1,7 +1,7 @@
 # renpy-handheld
 
-Makes Ren'Py games run well on low-memory Linux handhelds. An add-on for PortMaster's Ren'Py
-runtimes: it works with unmodified games and engines. Tested on AArch64 with Ren'Py 8.0.3, 8.1.3
+Makes Ren'Py games run well on low-memory Linux handhelds. It is an add-on for PortMaster's Ren'Py
+runtimes and works with unmodified games and engines. Tested on AArch64 with Ren'Py 8.0.3, 8.1.3
 and 8.3.4, and with PortMaster's own build of 8.3.4.
 
 Three PortMaster games on an RG35XX-SP use 73 to 335 MB less memory. Two of them drew 6 and 8 frames per
@@ -13,7 +13,7 @@ Each part can be used alone. The scripts go into the game's `game` folder.
 
 | Part | What it does |
 |--|--|
-| `00handheld_media.rpy`, `renpy-handheld/` | Loads images as ASTC. They go to the GPU as they are: no PNG decoding, no RGBA copy in RAM. A 1920x1080 image takes 0.9 MB instead of 8.3 MB. Also uploads movie frames with less work, and draws a new scene before it loads the images for later. |
+| `00handheld_media.rpy`, `renpy-handheld/` | Loads images as ASTC, which the GPU takes as they are, without PNG decoding or an RGBA copy in RAM. A 1920x1080 image takes 0.9 MB instead of 8.3 MB. Also uploads movie frames with less work, and draws a new scene before it loads the images for later. |
 | `00handheld_renderer.rpy` | Turns the GPU on in PortMaster's runtime for Ren'Py 8.3.4, which draws in software otherwise. Also fits the engine's 128 MB buffer for effects to the screen: 22 MB for a 1920x1080 game at 640x480. |
 | `00handheld_language.rpy` | Loads the translation scripts of the selected language only. |
 | `00handheld_startup.rpy` | Keeps the garbage collector away from the loaded script and screens, and shortens waits between threads. |
@@ -58,8 +58,8 @@ Python version than the official release, so it needs its own module: run
    renpy_unmount
    ```
 
-   Set `RENPY_RENDERER=gles2` on firmware without desktop OpenGL. Ren'Py is linked to `libGL.so.1`
-   even then, so `renpy_run` adds an empty one after the firmware's own libraries.
+   Set `RENPY_RENDERER=gles2` on firmware without desktop OpenGL. The engine needs a `libGL.so.1`
+   to start, so `renpy_run` adds an empty one after the firmware's own libraries.
 
 | Variable | Effect |
 |--|--|
@@ -89,8 +89,8 @@ An interrupted conversion continues when the same command runs again. New archiv
 
 Run `rastc-convert.py --help` for all settings. What to choose:
 
-- `scale`: on a 640x480 screen, a 1080p game draws its images at a third of their size. The GPU
-  then samples the half-size mipmap anyway, so 0.5 looks the same and saves three quarters.
+- `scale`: on a 640x480 screen, a 1080p game draws its images at a third of their size, from the
+  half-size mipmap. 0.5 looks the same and takes a quarter of the space.
 - `scale` for movies: use the size the screen shows, a third for 1080p on 640x480. Every frame is
   decoded and uploaded whole. On an RG35XX-H, a scene with a masked 40 fps clip went from 18 to
   39 fps when the clip shrank from 1050x600 to 700x400.
@@ -125,11 +125,11 @@ this takes 2100x600 masked clips from 29 to 40 fps.
 
 Before each line of dialogue, the engine looks for the images that everything on the screen could show
 later, and loads them before it draws. The runtime draws first and does this between the next
-frames. An animation is searched once, not again for every line.
+frames. It searches each animation only once.
 
-Everything else takes the stock path: ordinary images, dynamic textures, render targets. If the
-GPU has no ASTC support, or the engine needs pixels (for `im.` manipulators and similar),
-the container is decoded in software.
+Ordinary images, dynamic textures and render targets take the stock path. If the GPU has no ASTC
+support, or the engine needs pixels (for `im.` manipulators and similar), the container is decoded
+in software.
 
 ## Development
 

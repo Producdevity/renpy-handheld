@@ -28,8 +28,8 @@ A large game: Slay the Princess - The Pristine Cut, 7.5 GB, made with 8.0.3, on 
 | toolkit | 402 MB | 516 MB | 56.7 ms | 52.4% | 156 ms | 30 MB |
 | toolkit and the port's own shader | 441 MB | 479 MB | 20.3 ms | 0.5% | 107 ms | 39 MB |
 
-The shader belongs to the port, not to the toolkit. The game redraws most scenes with a noise shader
-that this GPU is too slow for.
+The shader is part of the Slay the Princess port. The game redraws most scenes with a noise shader
+that is too slow on this GPU.
 
 **The original does not finish loading.** It reads the scripts of every language, and the memory runs
 out first. The test stops a game when less than 120 MB is free, and that happened in all seven runs
