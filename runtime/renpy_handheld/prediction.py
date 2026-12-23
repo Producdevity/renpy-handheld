@@ -15,20 +15,16 @@ import renpy
 
 from renpy_handheld.patch import wrap
 
-# Seconds of prediction between two frames.
-SLICE = .003
+PREDICTION_SECONDS_PER_FRAME = .003
 
-# The layers of the interaction that is about to start.
-_scene = [ ]
+_next_layers = [ ]
 
-# Displayables that are waiting to be predicted.
-_queue = collections.deque()
+_prediction_queue = collections.deque()
 
 # What was predicted for this interaction, by id. Not every displayable can be hashed.
 _predicted = { }
 
-# Animation -> the images it predicted.
-_images = weakref.WeakKeyDictionary()
+_images_of_animation = weakref.WeakKeyDictionary()
 
 _collecting = False
 
@@ -41,16 +37,16 @@ def _reset():
 
     _stock_reset()
     _collecting = True
-    _queue.clear()
+    _prediction_queue.clear()
     _predicted.clear()
-    del _scene[:]
+    del _next_layers[:]
 
 
 def _displayable(d):
     if _collecting:
-        _scene.append(d)
+        _next_layers.append(d)
     else:
-        _queue.append(d)
+        _prediction_queue.append(d)
 
 
 def _guarded(function):
@@ -81,8 +77,8 @@ def _walk(roots, seen):
 
 
 def _work_queue(seen):
-    while _queue:
-        for d in _walk([ _queue.popleft() ], seen):
+    while _prediction_queue:
+        for d in _walk([ _prediction_queue.popleft() ], seen):
             _guarded(d.predict_one)
             yield
 
@@ -93,8 +89,8 @@ def _predict_scene(layers):
     unknown = [ ]
 
     for d in _walk(layers, _predicted):
-        if isinstance(d, renpy.atl.ATLTransformBase) and d in _images:
-            known.extend(_images[d])
+        if isinstance(d, renpy.atl.ATLTransformBase) and d in _images_of_animation:
+            known.extend(_images_of_animation[d])
         else:
             unknown.append(d)
         yield
@@ -121,23 +117,23 @@ def _predict_scene(layers):
         renpy.display.predict.image = preload
 
         if isinstance(d, renpy.atl.ATLTransformBase):
-            _images[d] = images
+            _images_of_animation[d] = images
 
 
 def _slices(steps):
-    end = time.perf_counter() + SLICE
+    end = time.perf_counter() + PREDICTION_SECONDS_PER_FRAME
 
     for _ in steps:
         if time.perf_counter() > end:
             yield
-            end = time.perf_counter() + SLICE
+            end = time.perf_counter() + PREDICTION_SECONDS_PER_FRAME
 
 
 def _prediction_coroutine(root_widget):
     global _collecting
 
-    layers = list(_scene)
-    del _scene[:]
+    layers = list(_next_layers)
+    del _next_layers[:]
     _collecting = False
 
     expensive = yield True

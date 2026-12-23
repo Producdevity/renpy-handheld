@@ -1,9 +1,6 @@
-# Makes autosaves cheaper. The engine writes each save to several folders, and reads them again after
-# each of the renames that make room for the new one. It also starts saving before it draws the
-# choice it is about to show, so that both compete for the interpreter.
-#
-# A game that saves its persistent data would stand still until that data is copied, compressed,
-# signed and on the card, after any autosave that is being written.
+# The engine writes each save to several folders, and reads them again after each of the renames that
+# make room for the new one. It also starts saving before it draws the next choice, and stops the
+# game until persistent data is on the card.
 
 init 1998 python hide:
 
@@ -37,8 +34,7 @@ init 1998 python hide:
         other saves, such as the one at the end of the game, finish before they return.
         """
 
-        # The scene that the game shows next is drawn first.
-        DELAY = .5
+        WAIT_FOR_NEXT_SCENE = .5
 
         def __init__(self):
             self.lock = threading.Lock()
@@ -67,7 +63,7 @@ init 1998 python hide:
                     self.stock_save()
 
         def save_pending(self):
-            time.sleep(self.DELAY)
+            time.sleep(self.WAIT_FOR_NEXT_SCENE)
 
             with self.lock:
                 self.writing, self.pending = self.pending, None

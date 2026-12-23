@@ -1,7 +1,3 @@
-"""
-Replaces functions of the engine.
-"""
-
 import os
 import sys
 

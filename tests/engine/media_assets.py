@@ -1,5 +1,5 @@
 """
-Writes the test images. Usage: make_assets.py OUTPUT_DIR
+Writes the test images. Usage: media_assets.py OUTPUT_DIR
 """
 
 import os

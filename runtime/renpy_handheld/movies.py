@@ -10,21 +10,21 @@ from renpy_handheld.patch import wrap
 
 _stock_get_movie_texture = None
 
-# Maps a movie's filename to its original size, or None for an ordinary movie.
-_sizes = { }
+# None for an ordinary movie.
+_original_sizes = { }
 
 
 def original_size(filename):
     filename = filename.rpartition(">")[2] if filename.startswith("<") else filename
 
-    if filename not in _sizes:
+    if filename not in _original_sizes:
         size = None
         if renpy.loader.loadable(filename + ".size"):
             with renpy.loader.load(filename + ".size") as f:
                 size = tuple(int(i) for i in f.read().split())
-        _sizes[filename] = size
+        _original_sizes[filename] = size
 
-    return _sizes[filename]
+    return _original_sizes[filename]
 
 
 def _read_frame(channel, side_mask):
@@ -85,5 +85,5 @@ def _get_movie_texture(channel, mask_channel=None, side_mask=False, mipmap=None)
 
 def install():
     global _stock_get_movie_texture
-    _sizes.clear()
+    _original_sizes.clear()
     _stock_get_movie_texture = wrap(renpy.display.video, [ "get_movie_texture" ], _get_movie_texture)

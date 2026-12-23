@@ -200,8 +200,7 @@ Image resize(const Image &im, int w, int h, stbir_filter filter) {
     return out;
 }
 
-// Crops, premultiplies and scales row by row.
-Image load(const Source &source, const Rect &r, int w, int h) {
+Image crop_and_scale(const Source &source, const Rect &r, int w, int h) {
     Image out(w, h);
     if (w == r.w && h == r.h) {
         for (int y = 0; y < h; y++) premultiply(source, r.x, r.y + y, w, out.row(y));
@@ -303,7 +302,7 @@ std::vector<uint8_t> encode(const Job &job, Encoder &encoder) {
     Rect b = find_bounds(source, job, opaque);
     int tw = std::max(1, int(std::lround(b.w * double(job.scale))));
     int th = std::max(1, int(std::lround(b.h * double(job.scale))));
-    Image full = load(source, b, tw, th);
+    Image full = crop_and_scale(source, b, tw, th);
     source.px.reset();
 
     double rx = double(tw) / b.w, ry = double(th) / b.h;

@@ -70,6 +70,8 @@ DEFAULTS = {
 ENCODED = 0
 ENCODER_FAILED = 2
 
+MARGIN_THAT_DISABLES_CROPPING = 1 << 20
+
 EXIT_SOME_KEPT = 3
 
 
@@ -152,8 +154,7 @@ def oversample_divisor(name):
 
 
 def job_line(number, entry, name, s):
-    # Cropping can be disabled by a margin that is larger than any image.
-    margin = s["margin"] if s["bounds"] == "crop" else 1 << 20
+    margin = s["margin"] if s["bounds"] == "crop" else MARGIN_THAT_DISABLES_CROPPING
 
     return "\t".join(str(i) for i in (
         number, entry.path, entry.offset, entry.length, s["block"],

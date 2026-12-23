@@ -17,8 +17,7 @@ _draw = None
 _blocks = frozenset()
 _max_size = 0
 
-# Files that are known to hold an ordinary image.
-_ordinary = set()
+_ordinary_image_files = set()
 
 _stock_get = None
 _stock_load_image = None
@@ -100,12 +99,12 @@ def _make_texture(c):
 def _load_entry(cache, image):
     filename = image.filename
 
-    if filename in _ordinary:
+    if filename in _ordinary_image_files:
         return None
 
     with _open(filename) as f:
         if not container.is_container(f):
-            _ordinary.add(filename)
+            _ordinary_image_files.add(filename)
             return None
         data = f.read()
 

@@ -57,8 +57,7 @@ keep_awake() {
   done > /dev/null 2>&1 &
 }
 
-# Turns the converter's "done total" lines into one line per percent.
-show_progress() {
+print_each_percent() {
   local line percent last=
   while read -r line; do
     if [[ "$line" =~ ^([0-9]+)\ ([0-9]+)$ ]]; then
@@ -96,7 +95,7 @@ keep_cpu_speed
 keep_awake
 
 python3 converter/rastc-convert.py --profile profile.json --output game --name data \
-  --progress lines "$input"/*.rpa "$input" | show_progress
+  --progress lines "$input"/*.rpa "$input" | print_each_percent
 status=${PIPESTATUS[0]}
 
 case $status in
