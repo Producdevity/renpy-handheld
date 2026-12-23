@@ -1,17 +1,18 @@
 # Contributing
 
-## What belongs in renpy-handheld
+## Scope
 
-Changes that help more than one Ren'Py game on handhelds: loading, memory, rendering, conversion,
-and the launcher parts ports share. Behaviour one game needs belongs in that game's port.
+renpy-handheld contains changes that help more than one Ren'Py game on handhelds: loading, memory use,
+rendering, conversion and launcher functions. Changes for a single game belong in the port of that game.
 
-The game and the engine stay unmodified. A part replaces as little of the engine as it can, leaves
-every case it does not handle to the engine, and can be left out.
+- Do not change the files of the game or of the Ren'Py runtime.
+- Replace as little of Ren'Py as possible. Pass cases that a part does not support to Ren'Py.
+- Keep every part optional.
 
 ## Pull requests
 
-- Keep each pull request to one change a reviewer can read line by line.
-- Add or update a test for each behaviour you change, and run the engine tests for every Ren'Py
-  release in `versions/`.
-- For a performance change, include measurements before and after, with the device and firmware.
+- Make one change per pull request.
+- Add or update a test for each change in behaviour.
+- Run the engine tests for every Ren'Py release in `versions/`.
+- For performance changes, include measurements before and after, with the device and firmware.
 - Do not add files from commercial games, including in tests and screenshots.
