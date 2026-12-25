@@ -45,7 +45,7 @@ tools/assemble.sh out 8.1.3
 ```
 
 The result is in `out`. For PortMaster's Ren'Py 8.3.4 runtime, run
-`tools/build-modules.sh 8.3.4-python3.12`, then `tools/assemble.sh out 8.3.4`.
+`tools/build-modules.sh` for both `8.3.4` and `8.3.4-python3.12`, then `tools/assemble.sh out 8.3.4`.
 
 ## Using it in a port
 
