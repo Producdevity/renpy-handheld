@@ -1,7 +1,3 @@
-# The engine writes each save to several folders, and reads them again after each of the renames that
-# make room for the new one. It also starts saving before it draws the next choice, and stops the
-# game until persistent data is on the card.
-
 init 1998 python hide:
 
     import builtins
@@ -14,7 +10,8 @@ init 1998 python hide:
 
     MultiLocation = renpy.savelocation.MultiLocation
 
-    # The other folders are still read, because older saves may exist only there.
+    # The engine writes each save to several folders. The others are still read, because older saves may
+    # exist only there.
     def write_to_one_folder(name):
         stock = getattr(MultiLocation, name)
 
@@ -110,6 +107,7 @@ init 1998 python hide:
 
     renpy.persistent.safe_deepcopy = safe_deepcopy
 
+    # The engine scans the folders after each rename.
     def cycle_saves(name, count):
         location = renpy.loadsave.location
 
@@ -124,6 +122,7 @@ init 1998 python hide:
 
     renpy.loadsave.cycle_saves = cycle_saves
 
+    # The engine starts saving before it draws the next choice.
     stock_autosave = renpy.loadsave.autosave_thread_function
 
     def autosave_thread_function(take_screenshot):

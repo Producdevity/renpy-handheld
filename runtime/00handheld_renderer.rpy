@@ -1,6 +1,5 @@
-# PortMaster's runtime for Ren'Py 8.3.4 has the GPU renderer turned off. With it on, the engine stops:
-# its compiled part reads a setting of a later release that its Python files do not have. True is what
-# 8.3.4 does.
+# The compiled part of PortMaster's Ren'Py 8.3.4 is from a later release and reads this setting, which
+# its Python files do not have. True is what 8.3.4 does.
 python early hide:
 
     if not hasattr(renpy.config, "mipmap"):
@@ -8,9 +7,8 @@ python early hide:
 
 define config.gl_enable = True
 
-# The engine draws effects in a buffer of 4096x4096 with depth, which takes 128 MB on every screen. Effects
-# are drawn at the scale of the screen, so a smaller buffer keeps the same detail on a smaller screen. The
-# engine itself never makes it smaller than the game or the screen.
+# The engine's buffer for effects is 4096x4096 with depth and takes 128 MB. Effects are drawn at the scale
+# of the screen, so a small screen needs only a small buffer.
 init 1999 python hide:
 
     from renpy.display import get_info

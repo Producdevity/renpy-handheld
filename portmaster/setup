@@ -10,8 +10,8 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
-# The patcher blocks signals, so quitting it shows only as a failing write. This then ends, and
-# the setup with it; tee would go on.
+# The patcher blocks signals, so a failing write is the only sign that the player quit it. tee would
+# ignore that write.
 log() {
   local line
   while IFS= read -r line; do
@@ -34,8 +34,8 @@ trap 'fail "Setup failed. See $port/setup.log."' ERR
 MOVE_FOLDERS=
 . ./setup.conf
 
-# Some firmware saves power after minutes without a button press, which makes this take hours.
-# The loops end with this script; the patcher blocks signals, so it could not stop them.
+# Some firmware slows the CPU down after minutes without a button press.
+# The patcher blocks signals, so these loops check whether this script still runs.
 keep_cpu_speed() {
   local file governor
   for file in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do
@@ -89,7 +89,7 @@ if [ ! -f game/data.journal ]; then
 fi
 
 echo "Converting images and videos for this device."
-echo "Keep it charged. If you stop, the next launch continues."
+echo "Keep the device charged. If the conversion stops, launch the game again to continue."
 
 keep_cpu_speed
 keep_awake

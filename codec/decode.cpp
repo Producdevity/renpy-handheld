@@ -1,5 +1,4 @@
-// Software ASTC decoder, for GPUs without ASTC and for code that needs an image's pixels.
-// Independent of the Python and Ren'Py versions; loaded with ctypes.
+// Loaded with ctypes, so one build works with every Python and Ren'Py version.
 
 #include <algorithm>
 #include <cstddef>

@@ -1,5 +1,3 @@
-# Loads converted images and movies with the renpy-handheld package next to this file.
-
 python early hide:
 
     import os
