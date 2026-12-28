@@ -1,0 +1,10 @@
+line-length = 120
+target-version = "py37"
+
+[lint]
+select = ["E4", "E7", "E9", "F", "W", "I", "B"]
+
+[lint.isort]
+known-first-party = ["movies", "renpy_handheld", "rpa", "support"]
+# support.py adds the folders of the others to sys.path.
+force-to-top = ["support"]

@@ -12,6 +12,8 @@ rendering, conversion and launcher functions. Changes for a single game belong i
 ## Pull requests
 
 - Make one change per pull request.
+- Install [pre-commit](https://pre-commit.com) and run `pre-commit install` once. `pre-commit run --all-files`
+  checks the whole repository.
 - Add or update a test for each change in behaviour.
 - Run the engine tests for every Ren'Py release in `versions/`.
 - For performance changes, include measurements before and after, with the device and firmware.
