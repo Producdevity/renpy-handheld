@@ -23,7 +23,9 @@ def load():
 
     version = ".".join(str(i) for i in renpy.version_tuple[:3])
     python = sys.implementation.cache_tag
-    filename = os.path.join(os.path.dirname(os.path.abspath(__file__)), "native", version, "_renpy_handheld.%s.so" % python)
+    filename = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "native", version, "_renpy_handheld.%s.so" % python
+    )
 
     if not os.path.exists(filename):
         log("no GPU module for Ren'Py", version, "and", python)

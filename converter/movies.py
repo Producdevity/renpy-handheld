@@ -31,7 +31,9 @@ def find_ffmpeg(path):
 def probe(ffmpeg, path):
     """Returns the width, height and frame rate of a movie. Needs no ffprobe."""
 
-    text = subprocess.run([ ffmpeg, "-hide_banner", "-i", path ], stdin=subprocess.DEVNULL, stderr=subprocess.PIPE).stderr.decode("utf-8", "replace")
+    text = subprocess.run(
+        [ffmpeg, "-hide_banner", "-i", path], stdin=subprocess.DEVNULL, stderr=subprocess.PIPE
+    ).stderr.decode("utf-8", "replace")
     size = re.search(r"Video: .*?[ ,](\d{2,5})x(\d{2,5})\b", text)
     rate = re.search(r"([\d.]+) fps", text)
 
@@ -44,7 +46,7 @@ def probe(ffmpeg, path):
 def scaled(width, height, scale):
     """A movie with a side-by-side mask is cut in half, and both halves need an even width."""
 
-    return max(int(width * scale / 4 + .5), 1) * 4, max(int(height * scale / 2 + .5), 1) * 2
+    return max(int(width * scale / 4 + 0.5), 1) * 4, max(int(height * scale / 2 + 0.5), 1) * 2
 
 
 def convert(ffmpeg, entry, scale, directory):
@@ -61,10 +63,40 @@ def convert(ffmpeg, entry, scale, directory):
         w, h = scaled(width, height, scale)
 
         # Averaging whole pixels keeps the mask from bleeding into the picture next to it.
-        command = [ ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-threads", "1", "-i", source,
-            "-map", "0:v:0", "-map", "0:a?", "-c:a", "copy", "-vf", "scale=%d:%d:flags=area" % (w, h),
-            "-c:v", "libvpx", "-deadline", "realtime", "-cpu-used", "6", "-threads", "1",
-            "-crf", "12", "-b:v", str(int(w * h * rate * BITS_PER_PIXEL)), "-f", "webm", result ]
+        command = [
+            ffmpeg,
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-y",
+            "-threads",
+            "1",
+            "-i",
+            source,
+            "-map",
+            "0:v:0",
+            "-map",
+            "0:a?",
+            "-c:a",
+            "copy",
+            "-vf",
+            "scale=%d:%d:flags=area" % (w, h),
+            "-c:v",
+            "libvpx",
+            "-deadline",
+            "realtime",
+            "-cpu-used",
+            "6",
+            "-threads",
+            "1",
+            "-crf",
+            "12",
+            "-b:v",
+            str(int(w * h * rate * BITS_PER_PIXEL)),
+            "-f",
+            "webm",
+            result,
+        ]
         process = subprocess.run(command, stdin=subprocess.DEVNULL, stderr=subprocess.PIPE)
 
         if process.returncode:
@@ -80,7 +112,9 @@ def convert_all(ffmpeg, jobs, threads, directory):
     jobs = sorted(jobs, key=lambda i: -i[1].length)
 
     with ThreadPoolExecutor(threads) as pool:
-        futures = { pool.submit(convert, ffmpeg, entry, s["scale"], directory) : (name, entry, s) for name, entry, s in jobs }
+        futures = {
+            pool.submit(convert, ffmpeg, entry, s["scale"], directory): (name, entry, s) for name, entry, s in jobs
+        }
 
         try:
             for i in as_completed(futures):

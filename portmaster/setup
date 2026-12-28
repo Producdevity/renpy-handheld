@@ -41,9 +41,9 @@ keep_cpu_speed() {
   local file governor
   for file in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do
     [ -w "$file" ] || continue
-    governor=$(<"$file")
+    governor=$(< "$file")
     while sleep 5 && kill -0 $$; do
-      [ "$(<"$file")" = "$governor" ] || echo "$governor" > "$file"
+      [ "$(< "$file")" = "$governor" ] || echo "$governor" > "$file"
     done > /dev/null 2>&1 &
   done
 }

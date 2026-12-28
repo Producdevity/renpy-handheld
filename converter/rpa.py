@@ -14,7 +14,6 @@ HEADER_SIZE = 40
 
 
 class Entry(object):
-
     __slots__ = ("path", "offset", "length", "prefix")
 
     def __init__(self, path, offset, length, prefix=b""):
@@ -36,7 +35,7 @@ class Entry(object):
 class _IndexUnpickler(pickle.Unpickler):
     """An index only holds builtin containers. Protocol 2 spells bytes with these globals."""
 
-    ALLOWED = { ("__builtin__", "bytes") : bytes, ("_codecs", "encode") : codecs.encode }
+    ALLOWED = {("__builtin__", "bytes"): bytes, ("_codecs", "encode"): codecs.encode}
 
     def find_class(self, module, name):
         if (module, name) in self.ALLOWED:
@@ -50,9 +49,9 @@ def read_index(path):
     with open(path, "rb") as f:
         fields = f.readline(64).split()
 
-        if fields[:1] == [ b"RPA-3.0" ]:
+        if fields[:1] == [b"RPA-3.0"]:
             offset, key = int(fields[1], 16), int(fields[2], 16)
-        elif fields[:1] == [ b"RPA-2.0" ]:
+        elif fields[:1] == [b"RPA-2.0"]:
             offset, key = int(fields[1], 16), 0
         else:
             raise ValueError("%s is not a supported RPA archive." % path)
@@ -60,7 +59,7 @@ def read_index(path):
         f.seek(offset)
         index = _IndexUnpickler(io.BytesIO(zlib.decompress(f.read())), encoding="bytes").load()
 
-    rv = { }
+    rv = {}
 
     for name, segments in index.items():
         if isinstance(name, bytes):
@@ -94,19 +93,19 @@ class ArchiveSet(object):
         self.limit = limit
         self.journal_path = os.path.join(directory, name + ".journal")
 
-        self.archives = [ { } ]
+        self.archives = [{}]
         self.position = HEADER_SIZE
-        self.pending = [ ]
+        self.pending = []
         self.pending_bytes = 0
 
         os.makedirs(directory, exist_ok=True)
 
         if not self._resume(fingerprint):
             self.discard()
-            self.archives = [ { } ]
+            self.archives = [{}]
             self.position = HEADER_SIZE
             with open(self.journal_path, "w") as f:
-                f.write(json.dumps({ "fingerprint" : fingerprint }) + "\n")
+                f.write(json.dumps({"fingerprint": fingerprint}) + "\n")
 
         self.file = None
         self._open()
@@ -120,7 +119,9 @@ class ArchiveSet(object):
     def discard(self):
         for i in os.listdir(self.directory):
             stem, ext = os.path.splitext(i)
-            if i == self.name + ".journal" or (ext in (".part", ".rpa") and stem[:-3] == self.name and stem[-3] == "-" and stem[-2:].isdigit()):
+            if i == self.name + ".journal" or (
+                ext in (".part", ".rpa") and stem[:-3] == self.name and stem[-3] == "-" and stem[-2:].isdigit()
+            ):
                 os.unlink(os.path.join(self.directory, i))
 
     def _resume(self, fingerprint):
@@ -139,7 +140,7 @@ class ArchiveSet(object):
             except ValueError:
                 break
             while len(self.archives) <= number:
-                self.archives.append({ })
+                self.archives.append({})
                 self.position = HEADER_SIZE
             self.archives[number][name] = (offset, length)
             self.position = offset + length
@@ -172,7 +173,7 @@ class ArchiveSet(object):
         if self.archives[-1] and self.position + len(data) > self.limit:
             self.checkpoint()
             self._finish_archive()
-            self.archives.append({ })
+            self.archives.append({})
             self.position = HEADER_SIZE
             self._open()
 
@@ -198,12 +199,12 @@ class ArchiveSet(object):
             f.flush()
             os.fsync(f.fileno())
 
-        self.pending = [ ]
+        self.pending = []
         self.pending_bytes = 0
 
     def _finish_archive(self):
         number = len(self.archives) - 1
-        index = { name : [ (offset ^ KEY, length ^ KEY) ] for name, (offset, length) in self.archives[number].items() }
+        index = {name: [(offset ^ KEY, length ^ KEY)] for name, (offset, length) in self.archives[number].items()}
 
         self.file.write(zlib.compress(pickle.dumps(index, 2)))
         self.file.seek(0)

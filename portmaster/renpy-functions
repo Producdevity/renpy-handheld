@@ -19,7 +19,7 @@ renpy_mount() {
   fi
 
   $ESUDO mkdir -p "$renpydir"
-  renpy_unmount 2>/dev/null
+  renpy_unmount 2> /dev/null
   $ESUDO mount "$image" "$renpydir"
   $ESUDO mount --bind "$GAMEDIR/game" "$renpydir/game"
 

@@ -23,7 +23,7 @@ _stock_get = None
 _stock_load_image = None
 _stock_image_size = None
 
-stats = { "gpu" : 0, "gpu_bytes" : 0, "decoded" : 0 }
+stats = {"gpu": 0, "gpu_bytes": 0, "decoded": 0}
 
 
 def _open(filename):
@@ -85,7 +85,9 @@ def _make_texture(c):
     draw = renpy.display.draw
     _x, _y, w, h = c.bounds
 
-    textures = [ gpu.module.CompressedTexture(t.rect[2:], draw, t.data, t.size, c.block, t.levels, t.uv) for t in c.tiles ]
+    textures = [
+        gpu.module.CompressedTexture(t.rect[2:], draw, t.data, t.size, c.block, t.levels, t.uv) for t in c.tiles
+    ]
 
     if len(textures) == 1:
         return textures[0]
@@ -200,6 +202,6 @@ def _image_size(im):
 def install():
     global _stock_get, _stock_load_image, _stock_image_size
 
-    _stock_get = wrap(renpy.display.im.Cache, [ "get" ], _cache_get)
-    _stock_load_image = wrap(renpy.display.pgrender, [ "load_image", "load_image_unscaled" ], _load_image)
-    _stock_image_size = wrap(renpy.exports, [ "image_size" ], _image_size)
+    _stock_get = wrap(renpy.display.im.Cache, ["get"], _cache_get)
+    _stock_load_image = wrap(renpy.display.pgrender, ["load_image", "load_image_unscaled"], _load_image)
+    _stock_image_size = wrap(renpy.exports, ["image_size"], _image_size)

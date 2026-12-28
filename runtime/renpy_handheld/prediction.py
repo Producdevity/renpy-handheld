@@ -15,14 +15,14 @@ import renpy
 
 from renpy_handheld.patch import wrap
 
-PREDICTION_SECONDS_PER_FRAME = .003
+PREDICTION_SECONDS_PER_FRAME = 0.003
 
-_next_layers = [ ]
+_next_layers = []
 
 _prediction_queue = collections.deque()
 
 # What was predicted for this interaction, by id. Not every displayable can be hashed.
-_predicted = { }
+_predicted = {}
 
 _images_of_animation = weakref.WeakKeyDictionary()
 
@@ -72,21 +72,21 @@ def _walk(roots, seen):
 
         if d is not None and id(d) not in seen:
             seen[id(d)] = d
-            stack.extend(reversed(_guarded(d.visit) or [ ]))
+            stack.extend(reversed(_guarded(d.visit) or []))
             yield d
 
 
 def _work_queue(seen):
     while _prediction_queue:
-        for d in _walk([ _prediction_queue.popleft() ], seen):
+        for d in _walk([_prediction_queue.popleft()], seen):
             _guarded(d.predict_one)
             yield
 
 
 def _predict_scene(layers):
     preload = renpy.display.im.cache.preload_image
-    known = [ ]
-    unknown = [ ]
+    known = []
+    unknown = []
 
     for d in _walk(layers, _predicted):
         if isinstance(d, renpy.atl.ATLTransformBase) and d in _images_of_animation:
@@ -102,16 +102,16 @@ def _predict_scene(layers):
     yield
 
     for d in unknown:
-        images = [ ]
+        images = []
 
         def record(image):
-            images.append(image) # noqa: B023 - replaced before the next iteration
+            images.append(image)  # noqa: B023 - replaced before the next iteration
             preload(image)
 
         renpy.display.predict.image = record
         _guarded(d.predict_one)
 
-        for _ in _work_queue({ }):
+        for _ in _work_queue({}):
             yield
 
         renpy.display.predict.image = preload
@@ -158,6 +158,6 @@ def install():
 
     predict = renpy.display.predict
 
-    _stock_reset = wrap(predict, [ "reset" ], _reset)
-    _stock_prediction_coroutine = wrap(predict, [ "prediction_coroutine" ], _prediction_coroutine)
-    wrap(predict, [ "displayable" ], _displayable)
+    _stock_reset = wrap(predict, ["reset"], _reset)
+    _stock_prediction_coroutine = wrap(predict, ["prediction_coroutine"], _prediction_coroutine)
+    wrap(predict, ["displayable"], _displayable)

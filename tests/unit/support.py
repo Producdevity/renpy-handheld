@@ -6,14 +6,14 @@ import zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CODEC = os.environ.get("RASTC_BUILD", os.path.join(ROOT, "build", "codec", "host"))
 
-sys.path[:0] = [ os.path.join(ROOT, "converter"), os.path.join(ROOT, "runtime") ]
+sys.path[:0] = [os.path.join(ROOT, "converter"), os.path.join(ROOT, "runtime")]
 os.environ["RENPY_HANDHELD_CODEC"] = os.path.join(CODEC, "librastcdec.so")
 
 ENCODER = os.path.join(CODEC, "rastc-encode")
 CONVERTER = os.path.join(ROOT, "converter", "rastc-convert.py")
 
 
-PNG_COLOR_TYPE = { 1 : 0, 2 : 4, 3 : 2, 4 : 6 }
+PNG_COLOR_TYPE = {1: 0, 2: 4, 3: 2, 4: 6}
 
 
 def png(w, h, pixel):
@@ -26,8 +26,12 @@ def png(w, h, pixel):
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, color_type, 0, 0, 0))
-        + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, color_type, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(rows))
+        + chunk(b"IEND", b"")
+    )
 
 
 def write(path, data):

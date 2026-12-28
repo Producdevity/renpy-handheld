@@ -11,7 +11,7 @@ from renpy_handheld.patch import wrap
 _stock_get_movie_texture = None
 
 # None for an ordinary movie.
-_original_sizes = { }
+_original_sizes = {}
 
 
 def original_size(filename):
@@ -56,7 +56,9 @@ def _get_movie_texture(channel, mask_channel=None, side_mask=False, mipmap=None)
     # Reading a frame waits until the movie has started.
     if not _has_frame(channel, mask_channel):
         tex, new = renpy.display.video.texture.get(channel, None), False
-    elif gpu.module and (side_mask or not mask_channel) and not mipmap and hasattr(renpy.display.draw, "texture_loader"):
+    elif (
+        gpu.module and (side_mask or not mask_channel) and not mipmap and hasattr(renpy.display.draw, "texture_loader")
+    ):
         tex, new = _read_frame(channel, side_mask)
     else:
         tex, new = _stock_get_movie_texture(channel, mask_channel, side_mask, mipmap)
@@ -86,4 +88,4 @@ def _get_movie_texture(channel, mask_channel=None, side_mask=False, mipmap=None)
 def install():
     global _stock_get_movie_texture
     _original_sizes.clear()
-    _stock_get_movie_texture = wrap(renpy.display.video, [ "get_movie_texture" ], _get_movie_texture)
+    _stock_get_movie_texture = wrap(renpy.display.video, ["get_movie_texture"], _get_movie_texture)

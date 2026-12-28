@@ -7,12 +7,13 @@
 #include "astcenc.h"
 
 // Decodes one mipmap level to straight-alpha RGBA. Returns 0, or an astcenc error code.
-extern "C" __attribute__((visibility("default")))
-int rastc_decode(const uint8_t *blocks, size_t length, unsigned block_w, unsigned block_h, unsigned w, unsigned h, uint8_t *rgba) {
+extern "C" __attribute__((visibility("default"))) int rastc_decode(const uint8_t *blocks, size_t length,
+                                                                   unsigned block_w, unsigned block_h, unsigned w,
+                                                                   unsigned h, uint8_t *rgba) {
     astcenc_config config;
     astcenc_context *ctx = nullptr;
     astcenc_error e = astcenc_config_init(ASTCENC_PRF_LDR, block_w, block_h, 1, ASTCENC_PRE_FASTEST,
-        ASTCENC_FLG_DECOMPRESS_ONLY | ASTCENC_FLG_USE_DECODE_UNORM8, &config);
+                                          ASTCENC_FLG_DECOMPRESS_ONLY | ASTCENC_FLG_USE_DECODE_UNORM8, &config);
     if (e == ASTCENC_SUCCESS) e = astcenc_context_alloc(&config, 1, &ctx, nullptr);
     if (e != ASTCENC_SUCCESS) return int(e);
 

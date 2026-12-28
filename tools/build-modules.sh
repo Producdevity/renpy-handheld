@@ -8,7 +8,10 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 VERSION=${1:?usage: build-modules.sh <renpy-version>}
 
 PINS="$ROOT/versions/$VERSION.env"
-[ -f "$PINS" ] || { echo "No pins for Ren'Py $VERSION ($PINS)" >&2; exit 1; }
+[ -f "$PINS" ] || {
+    echo "No pins for Ren'Py $VERSION ($PINS)" >&2
+    exit 1
+}
 # shellcheck source=/dev/null
 . "$PINS"
 
@@ -31,7 +34,7 @@ fetch() {
 fetch "$BUILD_DIR/src/renpy" "$RENPY_GIT" "$RENPY_TAG"
 fetch "$BUILD_DIR/src/pygame_sdl2" "$PYGAME_SDL2_GIT" "$PYGAME_SDL2_TAG"
 
-docker build -q -t "$IMAGE" --build-arg PYTHON_IMAGE="$PYTHON_IMAGE" --build-arg CYTHON_VERSION="$CYTHON_VERSION" "$ROOT/docker" >/dev/null
+docker build -q -t "$IMAGE" --build-arg PYTHON_IMAGE="$PYTHON_IMAGE" --build-arg CYTHON_VERSION="$CYTHON_VERSION" "$ROOT/docker" > /dev/null
 rm -rf "$BUILD_DIR/gen" "$BUILD_DIR/out"
 mkdir -p "$BUILD_DIR/gen" "$BUILD_DIR/out"
 docker run --rm --platform linux/arm64 \

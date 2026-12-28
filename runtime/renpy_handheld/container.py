@@ -21,7 +21,6 @@ OPAQUE = 2
 
 
 class Tile(object):
-
     __slots__ = ("rect", "uv", "size", "levels", "data")
 
     def __init__(self, rect, uv, size, levels, data):
@@ -33,7 +32,6 @@ class Tile(object):
 
 
 class Container(object):
-
     __slots__ = ("size", "bounds", "block", "flags", "tiles")
 
     def __init__(self, size, bounds, block, flags, tiles):
@@ -72,7 +70,7 @@ def parse(data):
     if len(view) < offset:
         raise ValueError("ASTC container is truncated.")
 
-    tiles = [ ]
+    tiles = []
 
     for i in range(count):
         x, y, tw, th, u0, v0, u1, v1, tex_w, tex_h, levels, length = TILE.unpack_from(view, HEADER.size + i * TILE.size)
@@ -80,7 +78,7 @@ def parse(data):
         if offset + length > len(view):
             raise ValueError("ASTC container is truncated.")
 
-        tiles.append(Tile((x, y, tw, th), (u0, v0, u1, v1), (tex_w, tex_h), levels, view[offset:offset + length]))
+        tiles.append(Tile((x, y, tw, th), (u0, v0, u1, v1), (tex_w, tex_h), levels, view[offset : offset + length]))
         offset += length
 
     return Container((w, h), (bx, by, bw, bh), (block_w, block_h), flags, tiles)

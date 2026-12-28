@@ -15,9 +15,14 @@ def library():
         here = os.path.dirname(os.path.abspath(__file__))
         _library = ctypes.CDLL(os.environ.get("RENPY_HANDHELD_CODEC", os.path.join(here, "native", "librastcdec.so")))
         _library.rastc_decode.argtypes = [
-            ctypes.c_char_p, ctypes.c_size_t,
-            ctypes.c_uint, ctypes.c_uint, ctypes.c_uint, ctypes.c_uint,
-            ctypes.c_void_p ]
+            ctypes.c_char_p,
+            ctypes.c_size_t,
+            ctypes.c_uint,
+            ctypes.c_uint,
+            ctypes.c_uint,
+            ctypes.c_uint,
+            ctypes.c_void_p,
+        ]
         _library.rastc_decode.restype = ctypes.c_int
 
     return _library
@@ -49,7 +54,7 @@ def _fill(surf, pixels):
     pitch = surf.get_pitch()
 
     for y in range(surf.get_height()):
-        ctypes.memmove(surf._pixels_address + y * pitch, pixels[y * row:(y + 1) * row], row)
+        ctypes.memmove(surf._pixels_address + y * pitch, pixels[y * row : (y + 1) * row], row)
 
 
 def decode_surface(c):
@@ -57,10 +62,10 @@ def decode_surface(c):
 
     import pygame_sdl2 as pygame
 
-    rv = pygame.Surface(c.size, pygame.SRCALPHA, 32, (0x000000ff, 0x0000ff00, 0x00ff0000, 0xff000000))
+    rv = pygame.Surface(c.size, pygame.SRCALPHA, 32, (0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000))
 
     for tile in c.tiles:
-        surf = pygame.Surface(tile.size, pygame.SRCALPHA, 32, (0x000000ff, 0x0000ff00, 0x00ff0000, 0xff000000))
+        surf = pygame.Surface(tile.size, pygame.SRCALPHA, 32, (0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000))
         _fill(surf, decode_tile(c, tile))
 
         # The part of the texture that covers the tile, without its border.

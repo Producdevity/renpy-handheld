@@ -1,7 +1,7 @@
 import io
 import unittest
 
-import support # noqa: F401
+import support  # noqa: F401
 from renpy_handheld import container
 
 
@@ -12,7 +12,6 @@ def build(tiles=1, length=16):
 
 
 class ContainerTest(unittest.TestCase):
-
     def test_fields(self):
         c = container.parse(build())
         self.assertEqual((c.size, c.bounds, c.block), ((8, 4), (1, 2, 6, 2), (4, 4)))

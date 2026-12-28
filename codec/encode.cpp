@@ -86,9 +86,13 @@ public:
         used_ += n;
     }
     void release(int64_t n) {
-        { std::lock_guard<std::mutex> lock(m_); used_ -= n; }
+        {
+            std::lock_guard<std::mutex> lock(m_);
+            used_ -= n;
+        }
         cv_.notify_all();
     }
+
 private:
     std::mutex m_;
     std::condition_variable cv_;
@@ -106,7 +110,8 @@ std::vector<uint8_t> read_range(const Job &job) {
     if (!f) throw std::runtime_error("cannot open " + job.path);
     if (fseeko(f.get(), off_t(job.offset), SEEK_SET)) throw std::runtime_error("cannot seek in " + job.path);
     std::vector<uint8_t> data(job.length);
-    if (fread(data.data(), 1, data.size(), f.get()) != data.size()) throw std::runtime_error("short read in " + job.path);
+    if (fread(data.data(), 1, data.size(), f.get()) != data.size())
+        throw std::runtime_error("short read in " + job.path);
     return data;
 }
 
@@ -119,7 +124,8 @@ void probe(const std::vector<uint8_t> &d, int &w, int &h) {
         WebPBitstreamFeatures f;
         if (WebPGetFeatures(d.data(), d.size(), &f) != VP8_STATUS_OK) throw KeepOriginal("unreadable WebP");
         if (f.has_animation) throw KeepOriginal("animated WebP");
-        w = f.width; h = f.height;
+        w = f.width;
+        h = f.height;
         return;
     }
     int n;
@@ -140,7 +146,9 @@ Source decode(const std::vector<uint8_t> &d) {
 
 int gcd(int a, int b) { return b ? gcd(b, a % b) : a; }
 
-struct Rect { int x, y, w, h; };
+struct Rect {
+    int x, y, w, h;
+};
 
 // Same rule as Ren'Py's optimize_texture_bounds: the non-transparent area plus a margin, here
 // also aligned so that the scaled texture covers a whole number of source pixels.
@@ -153,13 +161,21 @@ Rect find_bounds(const Source &im, const Job &job, bool &opaque) {
         const uint8_t *alpha = im.at(0, y) + im.channels - 1;
         int a = 0, b = im.w;
         while (a < im.w && !alpha[a * im.channels]) a++;
-        if (a == im.w) { opaque = false; continue; }
+        if (a == im.w) {
+            opaque = false;
+            continue;
+        }
         while (!alpha[(b - 1) * im.channels]) b--;
         for (int x = 0; opaque && x < im.w; x++) opaque = alpha[x * im.channels] == 255;
-        x0 = std::min(x0, a); x1 = std::max(x1, b);
-        y0 = std::min(y0, y); y1 = y + 1;
+        x0 = std::min(x0, a);
+        x1 = std::max(x1, b);
+        y0 = std::min(y0, y);
+        y1 = y + 1;
     }
-    if (x1 <= x0) { x0 = y0 = 0; x1 = y1 = 1; }
+    if (x1 <= x0) {
+        x0 = y0 = 0;
+        x1 = y1 = 1;
+    }
 
     int align = std::max(job.divisor, 1);
     float inverse = 1.0f / job.scale;
@@ -194,7 +210,8 @@ void limit_to_alpha(Image &im) {
 
 Image resize(const Image &im, int w, int h, stbir_filter filter) {
     Image out(w, h);
-    if (!stbir_resize(im.px.data(), im.w, im.h, 0, out.px.data(), w, h, 0, STBIR_RGBA_PM, STBIR_TYPE_UINT8, STBIR_EDGE_CLAMP, filter))
+    if (!stbir_resize(im.px.data(), im.w, im.h, 0, out.px.data(), w, h, 0, STBIR_RGBA_PM, STBIR_TYPE_UINT8,
+                      STBIR_EDGE_CLAMP, filter))
         throw std::bad_alloc();
     limit_to_alpha(out);
     return out;
@@ -207,7 +224,10 @@ Image crop_and_scale(const Source &source, const Rect &r, int w, int h) {
         return out;
     }
 
-    struct Context { const Source &source; const Rect &r; } context{source, r};
+    struct Context {
+        const Source &source;
+        const Rect &r;
+    } context{source, r};
     stbir_input_callback *read = [](void *row, const void *, int n, int x, int y, void *data) -> const void * {
         const Context &c = *static_cast<Context *>(data);
         premultiply(c.source, c.r.x + x, c.r.y + y, n, static_cast<uint8_t *>(row));
@@ -236,15 +256,22 @@ void check(astcenc_error e) {
 
 class Encoder {
 public:
-    ~Encoder() { if (ctx_) astcenc_context_free(ctx_); }
+    ~Encoder() {
+        if (ctx_) astcenc_context_free(ctx_);
+    }
 
     void configure(int bw, int bh, float quality) {
         if (ctx_ && bw == bw_ && bh == bh_ && quality == quality_) return;
-        if (ctx_) { astcenc_context_free(ctx_); ctx_ = nullptr; }
+        if (ctx_) {
+            astcenc_context_free(ctx_);
+            ctx_ = nullptr;
+        }
         astcenc_config config;
         check(astcenc_config_init(ASTCENC_PRF_LDR, bw, bh, 1, quality, ASTCENC_FLG_USE_DECODE_UNORM8, &config));
         check(astcenc_context_alloc(&config, 1, &ctx_, nullptr));
-        bw_ = bw; bh_ = bh; quality_ = quality;
+        bw_ = bw;
+        bh_ = bh;
+        quality_ = quality;
     }
 
     void append(Image &im, std::vector<uint8_t> &out) {
@@ -278,7 +305,10 @@ std::vector<int> split(int logical, double ratio, int limit) {
     return edges;
 }
 
-struct Span { int start, size; float t0, t1; };
+struct Span {
+    int start, size;
+    float t0, t1;
+};
 
 Span texel_span(int l0, int l1, int logical, double ratio, int texels) {
     double a = l0 * ratio, b = l1 * ratio;
@@ -328,8 +358,10 @@ std::vector<uint8_t> encode(const Job &job, Encoder &encoder) {
 
             for (int v : {xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j]}) put(table, uint32_t(v));
             for (float v : {sx.t0, sy.t0, sx.t1, sy.t1}) put(table, v);
-            put(table, uint32_t(sx.size)); put(table, uint32_t(sy.size));
-            put(table, levels); put(table, uint32_t(blocks.size() - start));
+            put(table, uint32_t(sx.size));
+            put(table, uint32_t(sy.size));
+            put(table, levels);
+            put(table, uint32_t(blocks.size() - start));
         }
     }
 
@@ -337,7 +369,8 @@ std::vector<uint8_t> encode(const Job &job, Encoder &encoder) {
     const char magic[] = "RPYASTC1";
     out.insert(out.end(), magic, magic + 8);
     for (int v : {w, h, b.x, b.y, b.w, b.h}) put(out, uint32_t(v));
-    put(out, uint8_t(job.block_w)); put(out, uint8_t(job.block_h));
+    put(out, uint8_t(job.block_w));
+    put(out, uint8_t(job.block_h));
     put(out, uint16_t(kPremultiplied | (opaque ? kOpaque : 0)));
     put(out, uint32_t((xs.size() - 1) * (ys.size() - 1)));
     out.insert(out.end(), table.begin(), table.end());
@@ -356,15 +389,25 @@ bool next_job(Job &job) {
     std::vector<std::string> f;
     std::stringstream ss(line);
     for (std::string part; std::getline(ss, part, '\t');) f.push_back(part);
-    if (f.size() != 12) { fprintf(stderr, "rastc-encode: malformed job: %s\n", line.c_str()); exit(2); }
+    if (f.size() != 12) {
+        fprintf(stderr, "rastc-encode: malformed job: %s\n", line.c_str());
+        exit(2);
+    }
     job.id = uint32_t(std::stoul(f[0]));
     job.path = f[1];
-    job.offset = std::stoull(f[2]); job.length = std::stoull(f[3]);
-    if (sscanf(f[4].c_str(), "%dx%d", &job.block_w, &job.block_h) != 2) { fprintf(stderr, "rastc-encode: bad block size\n"); exit(2); }
-    job.quality = std::stof(f[5]); job.scale = std::stof(f[6]);
+    job.offset = std::stoull(f[2]);
+    job.length = std::stoull(f[3]);
+    if (sscanf(f[4].c_str(), "%dx%d", &job.block_w, &job.block_h) != 2) {
+        fprintf(stderr, "rastc-encode: bad block size\n");
+        exit(2);
+    }
+    job.quality = std::stof(f[5]);
+    job.scale = std::stof(f[6]);
     job.mipmaps = f[7] == "1";
-    job.expand = std::stoi(f[8]); job.divisor = std::stoi(f[9]);
-    job.max_texture = std::stoi(f[10]); job.min_pixels = std::stoll(f[11]);
+    job.expand = std::stoi(f[8]);
+    job.divisor = std::stoi(f[9]);
+    job.max_texture = std::stoi(f[10]);
+    job.min_pixels = std::stoll(f[11]);
     return true;
 }
 
@@ -389,7 +432,7 @@ void worker() {
     }
 }
 
-}  // namespace
+} // namespace
 
 int main(int argc, char **argv) {
     int threads = argc > 1 ? atoi(argv[1]) : int(std::thread::hardware_concurrency());

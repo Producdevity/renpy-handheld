@@ -12,8 +12,12 @@
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-[ "$#" -ge 1 ] || { echo "Usage: assemble.sh <output-dir> [renpy-version ...]" >&2; exit 1; }
-OUT=$1; shift
+[ "$#" -ge 1 ] || {
+    echo "Usage: assemble.sh <output-dir> [renpy-version ...]" >&2
+    exit 1
+}
+OUT=$1
+shift
 [ "$#" -gt 0 ] || set -- 8.0.3 8.1.3 8.3.4
 
 PKG="$OUT/game/renpy-handheld/renpy_handheld"

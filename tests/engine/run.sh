@@ -11,7 +11,8 @@ PORTMASTER_RUNTIME=https://github.com/PortsMaster/PortMaster-New/releases/downlo
 
 # Usage: run_game <project> <output-file> [docker-argument ...]
 run_game() {
-    project=$1 output=$2; shift 2
+    project=$1 output=$2
+    shift 2
     docker run --rm --platform linux/arm64 -v "$SDK:/sdk" -v "$project:/project" \
         -e RENPY_RENDERER="${RENPY_RENDERER:-gles2}" -e SDL_AUDIODRIVER=dummy -e RENPY_SKIP_SPLASHSCREEN=1 "$@" \
         "$IMAGE" timeout 300 xvfb-run -a -s "-screen 0 ${SCREEN:-1280x720}x24" \
@@ -37,7 +38,7 @@ report() {
     if ! grep -q "^RESULT OK" "$1" || grep -q "^FAIL" "$1"; then
         STATUS=1
         tail -25 "$1"
-        cat "$2/traceback.txt" 2>/dev/null || true
+        cat "$2/traceback.txt" 2> /dev/null || true
     fi
 }
 
@@ -52,14 +53,14 @@ test_media() {
         -f lavfi -i "color=black:s=400x300:r=10:d=2,drawbox=x=100:y=80:w=200:h=140:c=white:t=fill" \
         -filter_complex hstack -pix_fmt yuv420p -auto-alt-ref 0 -c:v libvpx -crf 4 -b:v 8M "$WORK/source/astc/mask.webm"
     cp -R "$WORK/source/astc" "$PROJECT/game/images/png"
-    cat > "$WORK/profile.json" <<JSON
+    cat > "$WORK/profile.json" << JSON
 { "defaults": { "block": "4x4", "quality": "thorough" },
   "rules": [ { "match": ["*/large.png"], "max_texture": 512 },
              { "match": ["*/kept.png"], "action": "keep" },
              { "match": ["*.webm"], "action": "movie", "scale": 0.5 } ] }
 JSON
     python3 "$ROOT/converter/rastc-convert.py" --encoder "$ROOT/build/codec/host/rastc-encode" --profile "$WORK/profile.json" \
-        --progress none --output "$PROJECT/game" "$WORK/source" >/dev/null
+        --progress none --output "$PROJECT/game" "$WORK/source" > /dev/null
 
     for GPU in 1 0; do
         echo "== Ren'Py $VERSION, images and movies, RENPY_HANDHELD_GPU=$GPU"
@@ -85,7 +86,7 @@ test_scripts() {
     report "$WORK/scripts.txt" "$PROJECT"
 }
 
-docker build -q --platform linux/arm64 -t "$IMAGE" "$ROOT/tests/engine" >/dev/null
+docker build -q --platform linux/arm64 -t "$IMAGE" "$ROOT/tests/engine" > /dev/null
 
 for VERSION in "$@"; do
     SDK="$ROOT/build/sdk/renpy-$VERSION-sdkarm"

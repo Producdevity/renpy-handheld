@@ -27,7 +27,7 @@ def _unpause_all_at_start():
 def _get_playing(self):
     lock = renpy.audio.audio.lock
 
-    while not lock.acquire(timeout=.001):
+    while not lock.acquire(timeout=0.001):
         if _starting:
             return _get_playing_unlocked(self)
 
@@ -40,7 +40,7 @@ def _get_playing(self):
 # Safe while a movie starts: the audio thread only waits, and all others need its lock for changes.
 def _get_playing_unlocked(self):
     playing = renpysound.playing_name(self.number) if self._number is not None else None
-    waiting = [ i.filename for i in self.queue[:1] ] + self.loop[:1]
+    waiting = [i.filename for i in self.queue[:1]] + self.loop[:1]
     return playing or (waiting[0] if waiting else None)
 
 
@@ -50,5 +50,5 @@ def install():
     if not hasattr(renpysound, "unpause_all_at_start"):
         return
 
-    _stock_unpause_all_at_start = wrap(renpysound, [ "unpause_all_at_start" ], _unpause_all_at_start)
-    _stock_get_playing = wrap(renpy.audio.audio.Channel, [ "get_playing" ], _get_playing)
+    _stock_unpause_all_at_start = wrap(renpysound, ["unpause_all_at_start"], _unpause_all_at_start)
+    _stock_get_playing = wrap(renpy.audio.audio.Channel, ["get_playing"], _get_playing)

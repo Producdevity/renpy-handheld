@@ -44,25 +44,25 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import movies # noqa: E402
-import rpa # noqa: E402
+import movies  # noqa: E402
+import rpa  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 IMAGES = (".png", ".jpg", ".jpeg", ".webp")
-QUALITY = { "fastest" : 0, "fast" : 10, "medium" : 60, "thorough" : 98 }
+QUALITY = {"fastest": 0, "fast": 10, "medium": 60, "thorough": 98}
 BLOCKS = ("4x4", "5x4", "5x5", "6x5", "6x6", "8x5", "8x6", "8x8", "10x5", "10x6", "10x8", "10x10", "12x10", "12x12")
 
 DEFAULTS = {
-    "action" : "convert",
-    "block" : "6x6",
-    "quality" : "fast",
-    "scale" : 1.0,
-    "mipmaps" : True,
-    "bounds" : "crop",
-    "margin" : 8,
-    "max_texture" : 4096,
-    "min_pixels" : 4096,
+    "action": "convert",
+    "block": "6x6",
+    "quality": "fast",
+    "scale": 1.0,
+    "mipmaps": True,
+    "bounds": "crop",
+    "margin": 8,
+    "max_texture": 4096,
+    "min_pixels": 4096,
 }
 
 
@@ -92,21 +92,24 @@ def check_settings(settings, where):
         raise ProfileError("%s: unknown block size %r." % (where, s["block"]))
     if s["bounds"] not in ("crop", "full"):
         raise ProfileError("%s: unknown bounds %r." % (where, s["bounds"]))
-    if not (QUALITY.get(s["quality"], s["quality"]) in QUALITY.values() or isinstance(s["quality"], (int, float)) and 0 <= s["quality"] <= 100):
+    if not (
+        QUALITY.get(s["quality"], s["quality"]) in QUALITY.values()
+        or isinstance(s["quality"], (int, float))
+        and 0 <= s["quality"] <= 100
+    ):
         raise ProfileError("%s: unknown quality %r." % (where, s["quality"]))
     if not 0 < s["scale"] <= 1:
         raise ProfileError("%s: scale must be above 0 and at most 1." % where)
 
 
 class Profile(object):
-
     def __init__(self, data):
-        self.defaults = data.get("defaults", { })
-        self.rules = [ ]
+        self.defaults = data.get("defaults", {})
+        self.rules = []
 
         check_settings(self.defaults, "defaults")
 
-        for n, rule in enumerate(data.get("rules", [ ]), 1):
+        for n, rule in enumerate(data.get("rules", []), 1):
             rule = dict(rule)
             patterns = rule.pop("match")
             check_settings(rule, "rule %d" % n)
@@ -124,7 +127,7 @@ class Profile(object):
 
 
 def collect(sources):
-    entries = { }
+    entries = {}
 
     for source in sources:
         if os.path.isdir(source):
@@ -156,10 +159,23 @@ def oversample_divisor(name):
 def job_line(number, entry, name, s):
     margin = s["margin"] if s["bounds"] == "crop" else MARGIN_THAT_DISABLES_CROPPING
 
-    return "\t".join(str(i) for i in (
-        number, entry.path, entry.offset, entry.length, s["block"],
-        float(QUALITY.get(s["quality"], s["quality"])), s["scale"], int(s["mipmaps"]),
-        margin, oversample_divisor(name), s["max_texture"], s["min_pixels"]))
+    return "\t".join(
+        str(i)
+        for i in (
+            number,
+            entry.path,
+            entry.offset,
+            entry.length,
+            s["block"],
+            float(QUALITY.get(s["quality"], s["quality"])),
+            s["scale"],
+            int(s["mipmaps"]),
+            margin,
+            oversample_divisor(name),
+            s["max_texture"],
+            s["min_pixels"],
+        )
+    )
 
 
 class Encoder(object):
@@ -170,7 +186,7 @@ class Encoder(object):
         self.process = None
         if not jobs:
             return
-        self.process = subprocess.Popen([ program, str(threads) ], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.process = subprocess.Popen([program, str(threads)], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         self.feeder = threading.Thread(target=self._feed, daemon=True)
         self.feeder.start()
 
@@ -207,7 +223,7 @@ class Encoder(object):
 
 def fingerprint(args, profile, entries):
     h = hashlib.sha256()
-    h.update(json.dumps([ profile, args.images_only, args.archive_size ], sort_keys=True).encode())
+    h.update(json.dumps([profile, args.images_only, args.archive_size], sort_keys=True).encode())
     for name in sorted(entries):
         h.update(("%s\0%d\n" % (name, entries[name].size)).encode("utf-8"))
     return h.hexdigest()
@@ -240,17 +256,27 @@ class Progress(object):
             return
 
         left = (now - self.start) / max(self.done, 1) * (self.total - self.done)
-        print("\r%5.1f%%  %s of %s, %d:%02d left   " % (100.0 * self.done / max(self.total, 1),
-            megabytes(self.done), megabytes(self.total), left // 60, left % 60), end="", flush=True)
+        print(
+            "\r%5.1f%%  %s of %s, %d:%02d left   "
+            % (
+                100.0 * self.done / max(self.total, 1),
+                megabytes(self.done),
+                megabytes(self.total),
+                left // 60,
+                left % 60,
+            ),
+            end="",
+            flush=True,
+        )
 
 
 class Plan(object):
     """Sorts files by what the profile says about them."""
 
     def __init__(self, profile, entries, finished, images_only):
-        self.images = [ ]
-        self.movies = [ ]
-        self.keep = [ ]
+        self.images = []
+        self.movies = []
+        self.keep = []
         self.dropped = 0
 
         for name in sorted(entries):
@@ -330,15 +356,28 @@ def parse_arguments():
     ap.add_argument("sources", nargs="+", help=".rpa files and game directories")
     ap.add_argument("--output", required=True, help="directory for the new archives")
     ap.add_argument("--profile", help="JSON profile")
-    ap.add_argument("--repack", action="store_true", help="convert nothing, for example to split an archive for a FAT32 card")
+    ap.add_argument(
+        "--repack", action="store_true", help="convert nothing, for example to split an archive for a FAT32 card"
+    )
     ap.add_argument("--name", default="astc", help="archive name prefix (default: astc)")
-    ap.add_argument("--archive-size", type=int, default=2000, metavar="MB", help="largest archive (default: 2000, FAT32 allows 4095)")
+    ap.add_argument(
+        "--archive-size",
+        type=int,
+        default=2000,
+        metavar="MB",
+        help="largest archive (default: 2000, FAT32 allows 4095)",
+    )
     ap.add_argument("--images-only", action="store_true", help="pack only the images that were converted")
     ap.add_argument("--threads", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--encoder", default=os.environ.get("RASTC_ENCODE", os.path.join(HERE, "rastc-encode")))
     bundled = os.path.join(HERE, "ffmpeg")
     ap.add_argument("--ffmpeg", default=bundled if os.path.exists(bundled) else "ffmpeg", help="used for movies")
-    ap.add_argument("--progress", choices=("text", "lines", "none"), default="text", help="'lines' prints 'done total' pairs for another program")
+    ap.add_argument(
+        "--progress",
+        choices=("text", "lines", "none"),
+        default="text",
+        help="'lines' prints 'done total' pairs for another program",
+    )
     args = ap.parse_args()
 
     if not 1 <= args.archive_size <= 4095:
@@ -349,9 +388,9 @@ def parse_arguments():
 
 def read_profile(args):
     if args.repack:
-        return { "defaults" : { "action" : "keep" } }
+        return {"defaults": {"action": "keep"}}
     if not args.profile:
-        return { }
+        return {}
     with open(args.profile) as f:
         return json.load(f)
 
@@ -384,9 +423,18 @@ def main():
 
     out.finish()
 
-    print("\n%d converted (%s to %s), %d kept, %d dropped, %d failed, %.0f s" % (
-        conversion.converted, megabytes(conversion.before), megabytes(conversion.after),
-        conversion.kept, plan.dropped, conversion.failed, time.time() - progress.start))
+    print(
+        "\n%d converted (%s to %s), %d kept, %d dropped, %d failed, %.0f s"
+        % (
+            conversion.converted,
+            megabytes(conversion.before),
+            megabytes(conversion.after),
+            conversion.kept,
+            plan.dropped,
+            conversion.failed,
+            time.time() - progress.start,
+        )
+    )
 
     return EXIT_SOME_KEPT if conversion.failed else 0
 
