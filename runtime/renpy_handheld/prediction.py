@@ -105,7 +105,7 @@ def _predict_scene(layers):
         images = [ ]
 
         def record(image):
-            images.append(image)
+            images.append(image) # noqa: B023 - replaced before the next iteration
             preload(image)
 
         renpy.display.predict.image = record

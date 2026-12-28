@@ -1,3 +1,4 @@
+# shellcheck shell=sh
 # fetch <directory> <repository> <commit>: checks out exactly one commit.
 fetch() {
     [ -d "$1/.git" ] || git init -q "$1"

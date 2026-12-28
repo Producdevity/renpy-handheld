@@ -5,8 +5,6 @@ Software decoding, used when the GPU cannot sample ASTC or the engine needs an i
 import ctypes
 import os
 
-from renpy_handheld import container
-
 _library = None
 
 

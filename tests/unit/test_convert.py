@@ -99,7 +99,7 @@ class ConvertTest(unittest.TestCase):
                 ((200,), (200, 200, 200, 255), True),
                 ((200, 128), (200, 200, 200, 128), False),
                 ((200, 100, 50), (200, 100, 50, 255), True)):
-            c = self.one(support.png(64, 64, lambda x, y: pixel), scale=0.5)
+            c = self.one(support.png(64, 64, lambda x, y, pixel=pixel: pixel), scale=0.5)
             self.assertEqual(bool(c.flags & container.OPAQUE), opaque)
             self.assertPixel(codec.decode_tile(c, c.tiles[0]), 32, 16, 16, expected)
             shutil.rmtree(self.output)
@@ -157,7 +157,7 @@ class ConvertTest(unittest.TestCase):
 
     def test_interrupted_conversion_continues(self):
         for i in range(60):
-            support.write(os.path.join(self.source, "%02d.png" % i), support.png(64, 64, lambda x, y: gradient(x + i, y)))
+            support.write(os.path.join(self.source, "%02d.png" % i), support.png(64, 64, lambda x, y, i=i: gradient(x + i, y)))
         command = self.command({ "defaults" : { "min_pixels" : 0, "quality" : "thorough", "block" : "4x4" } }, "--threads", "1")
         p = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         part = os.path.join(self.output, "astc-00.part")

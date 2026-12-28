@@ -22,6 +22,7 @@ cp pygame_sdl2/pygame_sdl2.h "$GEN/include/pygame_sdl2/"
 cd "$SRC/renpy"
 cython -Isrc -Imodule/include -I. --3str -X profile=False /toolkit/native/_renpy_handheld.pyx -o "$GEN/_renpy_handheld.c"
 # Python symbols come from the host process, so libpython is not linked.
+# shellcheck disable=SC2046 # sdl2-config prints several flags.
 cc -shared -fPIC -O2 -fno-strict-aliasing -DNDEBUG -s \
     -I"$PYINC" -I"$GEN/include" -Isrc -Imodule -Imodule/include $(sdl2-config --cflags) \
     "$GEN/_renpy_handheld.c" -o "$OUT/_renpy_handheld.$TAG.so"

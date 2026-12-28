@@ -81,7 +81,9 @@ class SetupTest(unittest.TestCase):
             self.write("gamefiles/game/" + name, image)
         self.write("gamefiles/game/script.rpyc", b"script")
 
-        block_signals = lambda: signal.pthread_sigmask(signal.SIG_BLOCK, signal.valid_signals())
+        def block_signals():
+            signal.pthread_sigmask(signal.SIG_BLOCK, signal.valid_signals())
+
         with subprocess.Popen([ os.path.join(self.port, "portmaster", "setup") ], stdout=subprocess.PIPE, preexec_fn=block_signals) as p:
             p.stdout.readline()
         self.assertNotEqual(p.returncode, 0)

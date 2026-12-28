@@ -9,6 +9,7 @@ VERSION=${1:?usage: build-modules.sh <renpy-version>}
 
 PINS="$ROOT/versions/$VERSION.env"
 [ -f "$PINS" ] || { echo "No pins for Ren'Py $VERSION ($PINS)" >&2; exit 1; }
+# shellcheck source=/dev/null
 . "$PINS"
 
 RENPY_GIT=${RENPY_GIT:-https://github.com/renpy/renpy.git}

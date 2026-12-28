@@ -19,7 +19,7 @@ log() {
     echo "$line" || exit
   done
 }
-> setup.log
+: > setup.log
 exec > >(log) 2>&1
 
 port=$(basename "$PWD")
@@ -32,6 +32,7 @@ fail() {
 trap 'fail "Setup failed. See $port/setup.log."' ERR
 
 MOVE_FOLDERS=
+# shellcheck source=/dev/null
 . ./setup.conf
 
 # Some firmware slows the CPU down after minutes without a button press.
